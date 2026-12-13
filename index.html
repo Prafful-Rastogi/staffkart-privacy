@@ -3,152 +3,170 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy Notice · StaffKart</title>
-<meta name="description" content="Privacy Notice for StaffKart, the staff attendance, leave and salary app for shops in India.">
+<title>StaffKart: staff attendance, leave and salary for shops</title>
+<meta name="description" content="StaffKart is the phone app that keeps a shop’s attendance and works out every salary from it. For shops and small businesses in India, in Hindi and English.">
+<meta name="theme-color" content="#2F55E4">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="legal.css">
+<link rel="preload" href="fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: Poppins; font-weight: 600; font-display: swap; src: url(fonts/poppins-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: Poppins; font-weight: 700; font-display: swap; src: url(fonts/poppins-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: Hind; font-weight: 400; font-display: swap; src: url(fonts/hind-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: Hind; font-weight: 600; font-display: swap; src: url(fonts/hind-latin-600-normal.woff2) format('woff2'); }
+:root { --blue: #2F55E4; --tint: #EEF3FF; --ink: #0B1736; --edge: clamp(16px, 2.4vw, 40px); --gap: clamp(88px, 12vw, 176px); --head: Poppins, system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: #fff; color: var(--ink); font: 400 18px/1.55 Hind, system-ui, 'Noto Sans', sans-serif; }
+img { display: block; width: 100%; height: auto; border-radius: 16px; }
+p { margin: 0; }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+h1, h2, .sign { font-family: var(--head); font-weight: 700; margin: 0; }
+h1, .sign { font-size: 22.4vw; line-height: .95; letter-spacing: -.055em; margin-left: -.044em; white-space: nowrap; }
+h2 { font-size: clamp(32px, 5vw, 72px); line-height: 1.05; letter-spacing: -.035em; text-wrap: balance; }
+.big { font-size: clamp(20px, 1.9vw, 28px); line-height: 1.4; text-wrap: pretty; }
+.say .big { text-wrap: balance; }
+section, header, footer { padding-inline: var(--edge); }
+
+/* the board over the shop: the name, what it is, and the shop window under it */
+.board { background: var(--blue); color: #fff; overflow: hidden; }
+.board nav { display: flex; align-items: center; gap: 8px clamp(16px, 2.4vw, 36px); padding-block: 14px; font-weight: 600; font-size: 16px; }
+.board nav img { width: 44px; border-radius: 0; margin: 0 auto 0 -8px; }
+.board nav a { text-decoration: none; padding-block: 10px; }
+.board nav a:hover { text-decoration: underline; }
+.say { display: grid; gap: 24px; padding-block: clamp(16px, 2.4vw, 36px) clamp(36px, 4vw, 64px); }
+.do { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.btn { background: #fff; color: var(--ink); font: 600 18px/1 var(--head); text-decoration: none; padding: 19px 30px; border-radius: 99px; white-space: nowrap; }
+.btn:hover { background: var(--ink); color: #fff; }
+.window { display: flex; gap: clamp(12px, 1.7vw, 24px); margin: 0 calc(var(--edge) * -1) -120px; padding: 0 var(--edge); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; list-style: none; }
+.window li { flex: 1 0 min(72vw, 260px); scroll-snap-align: center; }
+
+/* the month */
+.month { padding-block: var(--gap); }
+.days { list-style: none; margin: clamp(40px, 6vw, 88px) 0 0; padding: 0; display: grid; gap: clamp(64px, 8vw, 120px); }
+.days li { display: grid; gap: 24px; align-items: center; }
+b { font-weight: 600; }
+
+/* the staff's side */
+.staff { background: var(--tint); padding-block: var(--gap); display: grid; gap: 40px clamp(16px, 2.4vw, 36px); grid-template-columns: 1fr 1fr; align-items: center; }
+.staff div { grid-column: 1 / -1; display: grid; gap: 24px; }
+
+/* questions */
+.data { padding-block: var(--gap); }
+.data .list { margin-top: clamp(32px, 5vw, 72px); display: grid; gap: 8px; }
+details { --q: clamp(19px, 1.7vw, 24px); --in: min(20px, var(--edge)); border-radius: 16px; }
+details[open] { background: var(--tint); }
+summary { cursor: pointer; padding: 16px var(--in) 16px calc(var(--in) + 1.15 * var(--q)); margin-inline: calc(-1 * var(--in)); font: 600 var(--q)/1.35 var(--head); letter-spacing: -.01em; text-indent: calc(-1.15 * var(--q)); }
+summary:hover { color: var(--blue); }
+details[open] summary { margin-inline: 0; }
+details p { padding: 0 var(--in) 22px calc(var(--in) + 1.15 * var(--q)); max-width: 68ch; }
+
+footer { background: var(--ink); color: #fff; padding-block: clamp(40px, 5vw, 72px) 32px; display: grid; gap: clamp(32px, 4vw, 56px); overflow: hidden; }
+.reach { display: grid; align-content: start; gap: 4px; font: 600 clamp(20px, 2.4vw, 34px)/1.4 var(--head); letter-spacing: -.02em; }
+.reach span { font: 400 18px/1.55 Hind, system-ui, sans-serif; letter-spacing: 0; }
+.docs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
+.small { font-size: 15px; max-width: 90ch; }
+
+@media (min-width: 900px) {
+  h1, .sign { font-size: 23.15vw; }
+  .say { grid-template-columns: 5fr 6fr; align-items: center; column-gap: clamp(24px, 6vw, 110px); }
+  .do { justify-content: flex-end; }
+  .days li { grid-template-columns: 5fr 6fr; column-gap: clamp(24px, 6vw, 110px); }
+  .staff { grid-template-columns: 5fr 3fr 3fr; }
+  .staff div { grid-column: auto; padding-right: clamp(0px, 3vw, 56px); }
+  .data { display: grid; grid-template-columns: 5fr 6fr; column-gap: clamp(24px, 6vw, 110px); align-items: start; }
+  .data .list { margin-top: 0; }
+  footer .foot { display: grid; grid-template-columns: 5fr 6fr; column-gap: clamp(24px, 6vw, 110px); }
+}
+@media (max-width: 899px) { .docs { margin-top: 32px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: no-preference) {
+  .btn { transition: background-color .15s, color .15s, transform .15s; }
+  .btn:active { transform: scale(.97); }
+  .window li { --up: 120px; animation: rise .7s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .window li:nth-child(2) { animation-delay: 90ms; }
+  .window li:nth-child(3) { animation-delay: 180ms; }
+  .window li:nth-child(4) { animation-delay: 270ms; }
+  .month h2, .days li > *, .staff > *, .data h2, details { animation: rise linear backwards; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+}
+/* parts slide, they are never hidden: a page photographed without scrolling must show everything */
+@keyframes rise { from { transform: translateY(var(--up, 56px)); } }
+</style>
 </head>
 <body>
-<header class="site-head">
-<a class="brand" href="index.html"><img src="logo.svg" alt="" width="30" height="30">StaffKart</a>
-<nav aria-label="Documents">
-<a href="privacy.html" aria-current="page">Privacy</a>
-<a href="privacy-hi.html" lang="hi">हिंदी</a>
-<a href="terms.html">Terms</a>
-<a href="data-processing.html">Data processing</a>
-<a href="staff-notice.html">Staff notice</a>
-<a href="grievance.html">Help &amp; complaints</a>
-<a href="refunds.html">Refunds</a>
-<a href="delete-account.html">Delete account</a>
-<a href="licences.html">Licences</a>
+<header class="board">
+<nav aria-label="Main">
+<img src="glyph.svg" alt="" width="44" height="44">
+<a href="#month">How it works</a>
+<a href="privacy.html">Privacy</a>
+<a href="#contact">Contact</a>
 </nav>
+<h1>StaffKart</h1>
+<div class="say">
+<p class="big">The phone app that keeps your shop’s attendance and works out every salary from it. In Hindi and English.</p>
+<p class="do"><span>Coming soon on Google Play</span> <a class="btn" href="mailto:gadgetzila02@gmail.com?subject=StaffKart">Email us to try it</a></p>
+</div>
+<ul class="window" aria-label="Screens of the app" tabindex="0">
+<li><img src="img/owner.webp" width="720" height="1280" alt="The owner’s home screen: three of four staff checked in today, two leave requests waiting."></li>
+<li><img src="img/month.webp" width="720" height="1280" alt="One person’s month as a calendar, with the days present, on leave and late."></li>
+<li><img src="img/requests.webp" width="720" height="1280" alt="Leave requests that wait for an answer, each with the buttons Approve and Reject."></li>
+<li><img src="img/hindi.webp" width="720" height="1280" alt="The owner’s home screen in Hindi."></li>
+</ul>
 </header>
+
 <main>
-<h1>Privacy Notice</h1>
-<p class="updated">StaffKart · version 2026-12-13 · in force from 13 December 2026</p>
-<p><a href="privacy-hi.html" lang="hi">यह सूचना हिंदी में पढ़ें (Read in Hindi)</a></p>
+<section class="month" id="month">
+<h2>One month at your shop</h2>
+<ol class="days">
+<li><p class="big"><b>On the first day,</b> you write your rules and add your staff. Each person reads the rule book in Hindi or English, and accepts it before they join.</p>
+<img src="img/add-staff.webp" width="1080" height="642" loading="lazy" alt="The staff list with each person’s monthly salary and the button Add staff."></li>
+<li><p class="big"><b>Every morning,</b> staff check in at the shop with a live photo. The app reads the phone’s location once, to confirm they are there.</p>
+<img src="img/today.webp" width="1080" height="872" loading="lazy" alt="Today’s attendance: three people with the time they came in, one of them late, and one on leave."></li>
+<li><p class="big"><b>When someone needs a day off,</b> they ask in the app and you approve or reject it. Your own rules decide which leave is paid.</p>
+<img src="img/leave.webp" width="1080" height="674" loading="lazy" alt="A leave request for two days with its reason and the buttons Approve and Reject."></li>
+<li><p class="big"><b>On pay day,</b> the salary is already worked out. You check it, pay it your usual way and share the payslip as a PDF.</p>
+<img src="img/salary.webp" width="1080" height="999" loading="lazy" alt="A salary worked out: base pay 18,000 rupees, plus 1,800 for unused leave, minus a 1,000 rupee advance, net payable 18,800 rupees."></li>
+</ol>
+</section>
 
-<div class="box"><p><strong>In short.</strong> StaffKart helps a business owner run staff attendance, leave and salary. We collect only what that needs. We do not sell personal data or use analytics tools. Owners on the Free plan see one small ad from Google on Android phones; staff never see ads, paid plans have none, and nothing you or your staff enter is used for ads. Staff data belongs to the employer, and we keep it for them. You can see, correct and delete your data, and complain to our Grievance Officer, Prafful Rastogi (<a href="mailto:gadgetzila02@gmail.com?subject=StaffKart">gadgetzila02@gmail.com</a>, <a href="tel:+916396952224">+91 63969 52224</a>).</p></div>
+<section class="staff">
+<div>
+<h2>Staff see their own side</h2>
+<p class="big">They check in, ask for leave or an advance, and download their payslips. They never pay, and they never see ads.</p>
+</div>
+<img src="img/staff.webp" width="720" height="1280" loading="lazy" alt="The home screen of a staff member: checked in at 9:51, with the buttons Check out and Apply for leave.">
+<img src="img/payslips.webp" width="720" height="1280" loading="lazy" alt="Payslips as staff see them, with the advance that is still to be repaid.">
+</section>
 
-<h2>1. Who we are</h2>
-<p>StaffKart (the Android and iOS app <code>com.prafful.staffkart</code> and this website) is run by Prafful Rastogi, an individual, of Thakurpur Road, near SBI ATM, Joshi Gali, Dehradun, Uttarakhand 248007, India (“we”, “us”).</p>
-<p>This notice explains what personal data StaffKart processes, why, and your rights. It follows the Digital Personal Data Protection Act, 2023 (the <strong>DPDP Act</strong>) and the Digital Personal Data Protection Rules, 2025, and also the Information Technology Act, 2000 and the IT (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011, which apply until the main duties of the DPDP Act come into force.</p>
-
-<h2>2. Our role, and your employer’s</h2>
-<ul>
-<li><strong>Business owners’ own data</strong> (your account, your business details, your plan): we decide how it is used, so we are the <strong>Data Fiduciary</strong>.</li>
-<li><strong>Staff data</strong> that an owner or their staff put into StaffKart (staff details, attendance, location at check-in, check-in photos, leave, salary and payslips): the <strong>owner (the employer) is the Data Fiduciary</strong>, and we are their <strong>Data Processor</strong>. We handle this data only to run StaffKart for them, under our <a href="data-processing.html">Data processing terms</a>.</li>
-</ul>
-<p><strong>If you are staff:</strong> your employer decides what happens to your data. Ask them first about seeing, correcting or deleting it. In the app, Profile → My record shows your record and lets you ask for a correction. If they do not help, write to us: we will pass on your request and help them answer it. See the <a href="staff-notice.html">Notice to staff</a>.</p>
-
-<h2>3. What we collect and why</h2>
-<h3>Business owners</h3>
-<div class="table-wrap"><table>
-<tr><th>Data</th><th>Why we need it</th></tr>
-<tr><td>Your name, mobile number, email address, business name, its domain, type, city and address, the number of staff you expect, and any rules you write for your staff</td><td>To create and run your account and contact you about it</td></tr>
-<tr><td>Sign-in details: your Google account email and ID.</td><td>To sign you in securely. Sign-in is handled by Google’s Firebase Authentication; we never see passwords.</td></tr>
-<tr><td>Your salary book: employees’ names, joining dates and earlier periods of work with you, salaries and changes, variable pay with the targets achieved and when it was paid, pay days, weekly offs, phone numbers and emails, advances, payments, leave and deduction entries and your notes</td><td>To work out salaries and keep your records, saved in the cloud so they are safe if you lose your phone</td></tr>
-<tr><td>Store details: name, address, map position and allowed check-in distance</td><td>To check that staff are at the store when they check in</td></tr>
-<tr><td>Your plan: Free or a paid plan, when it renews or ends, the store you paid through (Google Play or the App Store) and the product bought. Never your card, UPI or bank details.</td><td>To give you the plan you paid for and keep proper accounts</td></tr>
-<tr><td>A push-notification token (an ID for the app on your phone) and the phone’s operating system</td><td>To send you leave requests and staff requests (corrections, advances and resignations) as notifications</td></tr>
-<tr><td>On Android phones: proof from Google Play that the app and the phone are genuine (the app’s version and signing certificate, and Google Play services’ check of the phone)</td><td>To keep out copies of the app and accounts made by scripts</td></tr>
-<tr><td><strong>Only on the Free plan, on Android phones:</strong> what Google’s ad library collects by itself to show you an ad. This is your phone’s IP address (which shows roughly where you are), app starts and taps, technical reports (crashes, speed and battery use), and IDs of the app and phone and, where they apply, of accounts signed in on the phone. It does not include your phone’s advertising ID.</td><td>To show the ad that pays for the Free plan, count it and stop fraud. We ask Google only for ads that are not based on you as a person. A paid plan removes the ad.</td></tr>
-<tr><td>The version of the Terms you agreed to, and when</td><td>To show that you agreed</td></tr>
-</table></div>
-<h3>Staff (processed for the employer)</h3>
-<div class="table-wrap"><table>
-<tr><th>Data</th><th>Why it is needed</th></tr>
-<tr><td>Name, sign-in email (Google), phone, shift times, weekly off, the stores you work at, joining and leaving dates, and any earlier periods of work with the same employer</td><td>To identify you and plan your shifts</td></tr>
-<tr><td>Each check-in and check-out: the time (taken from our server, not your phone), the store, your phone’s location at that moment (latitude, longitude, accuracy and distance from the store) and a photo you take</td><td>To confirm you were at the store at that time. Location is read <strong>only</strong> when you tap Check in or Check out, never in the background.</td></tr>
-<tr><td>Leave requests: dates, type (personal, medical, emergency or other), the reason you write, the decision and your employer’s note</td><td>To apply for and decide leave, and count it in your salary</td></tr>
-<tr><td>Attendance results, salary (including any variable pay, the targets you reach and when it is paid), deductions, the payslips your employer shares, and the advances they gave you with what is left to repay</td><td>To show you your pay</td></tr>
-<tr><td>Correction requests you send from My record: which detail, what it shows, what it should be, your note, and your employer’s answer</td><td>To let you ask your employer to correct your record, and to tell you their answer</td></tr>
-<tr><td>Advance requests and resignations you send: the amount you ask for or your last working day, your note, and your employer’s answer</td><td>To let you ask your employer for an advance (up to 30% of your salary, less what you still owe) or resign with a month’s notice, and to tell you their answer</td></tr>
-<tr><td>Details you give when you join: your name, father’s name, age, gender, mobile number and address (house and area, city, state and PIN code); whether you are a fresher or, for up to 3 past jobs, the shop or company, its sector, when you worked there and your duties; and, only if you choose to add them, a photo or PDF of each job’s experience letter and of your resume</td><td>To tell the businesses you join about you. Only a business you work at now can see them. You can change or remove them in Profile → My details.</td></tr>
-<tr><td>When you joined: that you read and accepted the business’s rule book and the Notice to staff (and which version), when, and that you confirmed you are 18 or older</td><td>To show you were told the rules and how your data is used before you joined</td></tr>
-<tr><td>A push-notification token and the phone’s operating system</td><td>To tell you when your leave, or a correction, advance or resignation you sent, is decided</td></tr>
-<tr><td>On Android phones: proof from Google Play that the app and the phone are genuine (the app’s version and signing certificate, and Google Play services’ check of the phone)</td><td>To keep out copies of the app and accounts made by scripts</td></tr>
-</table></div>
-<p><strong>Health information is sensitive.</strong> If you choose the “Medical” leave type or write a health reason, your employer will see it. Write only what you are comfortable sharing.</p>
-<p><strong>What we never collect:</strong> your contacts, files (other than experience letters or a resume you choose to add) or messages; your phone’s location at any time other than check-in, check-out or when an owner marks a store; advertising IDs; anything from staff for ads or analytics; Aadhaar, PAN, bank account or card numbers. Check-in photos are only shown to the employer: they are not used for face recognition or any automated analysis. If you turn on fingerprint or face unlock, that check happens on your phone and we never receive it.</p>
-
-<h2>4. Our legal basis</h2>
-<ul>
-<li><strong>Owners:</strong> your consent, which you give when you agree at sign-up, and the uses you gave the data for (DPDP Act, section 7(a)).</li>
-<li><strong>Staff data:</strong> your employer relies on the use of personal data for employment purposes (section 7(i)), or on your consent. We process it only on the employer’s instructions.</li>
-<li>We keep a record longer than needed only where a law requires it (section 8(7)).</li>
-</ul>
-
-<h2>5. Who can see your data</h2>
-<ul>
-<li><strong>The business owner</strong> sees everything in their business, including staff check-in photos and locations, and the details given by the staff who work there now (such as father’s name, age, gender, mobile number, address, past jobs, experience letters and resume). Once someone is marked as having left, the owner can no longer open those details or files.</li>
-<li><strong>Staff</strong> see only their own record (in My record), attendance, leave and payslips, and their employer’s store, working-day details and rule book, never the owner’s account, phone number or other staff. When the daily leave limit is reached, other staff are told the day is full, never who is on leave.</li>
-<li><strong>We</strong> do not look at your data except to give support you ask for, to fix a fault, to keep StaffKart secure, or when the law requires it. Our admin screen shows each business’s registration details (owner’s name, phone and email, business name) and plan, and nothing about staff. As the operator we have technical access to the database through Google Cloud, and use it only for these reasons.</li>
-<li><strong>Our service providers</strong>, who process data for us under contract:
-<ul>
-<li>Google (Firebase Authentication, Cloud Firestore database, Cloud Functions, Firebase Cloud Messaging, Google Sign-In and, on Android, Firebase App Check with Google Play Integrity): hosting, sign-in, notifications, and checking that requests come from the real app;</li>
-<li>Apple (Apple Push Notification service): notifications on iPhones;</li>
-<li>RevenueCat, Inc.: manages paid plans and receives the owner’s user ID and purchase details from the app stores.</li>
-</ul></li>
-<li><strong>Google Play and the Apple App Store</strong> take payments for paid plans under their own privacy policies. We never receive your card or UPI details.</li>
-<li><strong>Google, for ads</strong> (Google AdMob, only for owners on the Free plan on Android phones): collects the data listed for ads in section 3 directly from the phone, and uses it for advertising, its own statistics and to stop fraud, under its own privacy policy. See <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use our services</a>. We give it nothing that you or your staff entered in StaffKart, and we receive only totals, such as how many ads were shown and what they earned.</li>
-<li><strong>Places you choose:</strong> if you turn on Google Sheets sync, your salary book is sent to the Google Sheet you set up in your own Google account. A backup file you share goes wherever you send it.</li>
-<li><strong>Government or courts</strong>, only when a law or a lawful order requires it.</li>
-</ul>
-<p>We do not sell or rent personal data. Except for what Google’s ad library collects on the Free plan, as described above, nothing is shared for advertising, and never anything about staff.</p>
-
-<h2>6. Where your data is stored</h2>
-<p>On Google Cloud servers. The database is in Mumbai, India. Our server functions run in Mumbai, India. Some Google services (sign-in, notifications and ads), Apple and RevenueCat may process data in other countries, such as the United States. The DPDP Act allows this unless the Government of India restricts transfers to a country (section 16); we will follow any such restriction.</p>
-
-<h2>7. How long we keep it</h2>
-<div class="table-wrap"><table>
-<tr><th>Data</th><th>Kept until</th></tr>
-<tr><td>Owner account, business details and salary book</td><td>You delete them, or delete your account (everything in the business is deleted at once)</td></tr>
-<tr><td>Check-in and check-out photos</td><td>Deleted automatically after the period the owner chooses: 90 days unless changed, never more than 365 days</td></tr>
-<tr><td>A staff member’s attendance, locations, photos, leave and payslips</td><td>The owner deletes that staff member, or the owner’s account is deleted</td></tr>
-<tr><td>A staff member’s correction, advance and resignation requests and the answers</td><td>The owner deletes that staff member, the staff member deletes their sign-in, or the owner’s account is deleted</td></tr>
-<tr><td>A staff member’s own sign-in, the details they gave when joining, and their experience letters and resume</td><td>They change or remove the details in Profile → My details, or delete their sign-in, which deletes them all (the employer’s records about them stay with the employer)</td></tr>
-<tr><td>Push-notification tokens</td><td>You sign out or delete your account</td></tr>
-<tr><td>What Google’s ad library collected (owners on the Free plan)</td><td>Kept by Google, for as long as its own privacy policy says. We do not receive it.</td></tr>
-<tr><td>Registration details of a deleted account (name, phone, email, business name, sign-in method, dates)</td><td>180 days after deletion, as the IT (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 require, then deleted. Only our server can read them.</td></tr>
-<tr><td>Technical logs of requests to our servers (time, account ID and technical details such as the app version)</td><td>One year, for security, as the DPDP Rules require, then deleted</td></tr>
-</table></div>
-<p>After we delete data, Google removes it from its internal backup systems on its own schedule, which can take a few months.</p>
-
-<h2>8. How we protect it</h2>
-<ul>
-<li>Data is encrypted in transit (HTTPS) and at rest (Google Cloud).</li>
-<li>Access rules on Google’s servers check every read and write: only accounts signed in with Google get in, an owner sees only their own business, and staff see only their own records. One account is either a business or a staff member, never both. Check-in times, leave decisions and plans can be set only by our server or the owner.</li>
-<li>We use no analytics tools. The Android app contains Google’s ad library, which we start only to show an owner on the Free plan an ad: never for staff, and never on a paid plan.</li>
-<li>Owners can lock the app with fingerprint or face unlock.</li>
-<li>We protect our own accounts with two-step verification, keep the app and servers up to date, and have a written plan for handling data breaches.</li>
-</ul>
-
-<h2>9. Your rights</h2>
-<p>Under the DPDP Act you have the right to:</p>
-<ul>
-<li>get a summary of your personal data, how it is processed, and who it was shared with (section 11);</li>
-<li>have it corrected, completed, updated or erased (section 12);</li>
-<li>withdraw your consent at any time, as easily as you gave it. This does not affect what was done before; we then stop and delete the data unless a law needs us to keep it (section 6). You may also give or withdraw consent through a Consent Manager registered with the Data Protection Board of India;</li>
-<li>have your complaints handled (section 13);</li>
-<li>nominate someone to use these rights for you if you die or cannot act yourself (section 14).</li>
-</ul>
-<p><strong>How:</strong> owners can edit or delete everything in the app, make a backup (Settings → Backup &amp; restore) and delete their account (Profile, the initials at the top right → Account and privacy → Delete my account). Anyone can write to <a href="mailto:gadgetzila02@gmail.com?subject=StaffKart">gadgetzila02@gmail.com</a> or call <a href="tel:+916396952224">+91 63969 52224</a>. We may ask you to confirm who you are, for example by writing from the email address on the account. <strong>Staff</strong> can see the record their employer keeps in Profile → My record and ask for a correction there; for anything else, ask your employer first, as explained in section 2.</p>
-<p>The DPDP Act also asks you to give true information, not to pretend to be someone else, and not to make false complaints (section 15).</p>
-
-<h2>10. Children</h2>
-<p>StaffKart is only for people aged 18 or over. Owners must not add anyone under 18 as staff. If we learn that a child’s data has been added, we will delete it.</p>
-
-<h2>11. If something goes wrong</h2>
-<p>If a breach affects your personal data, we will tell you without delay: what happened, the likely effects, what we are doing about it and what you can do. We will report it to the Data Protection Board of India, and to CERT-In where required. If it involves staff data, we will also tell the employer at once.</p>
-
-<h2>12. Changes to this notice</h2>
-<p>When we change this notice we will update it here and in the app with a new version date. If the changes are important, owners will be asked to agree again and staff will be shown the notice again.</p>
-
-<h2>13. Contact and complaints</h2>
-<p><strong>Grievance Officer:</strong> Prafful Rastogi<br>Email: <a href="mailto:gadgetzila02@gmail.com?subject=StaffKart">gadgetzila02@gmail.com</a><br>Phone: <a href="tel:+916396952224">+91 63969 52224</a> (Monday to Saturday, 10 am to 6 pm IST)<br>Address: Thakurpur Road, near SBI ATM, Joshi Gali, Dehradun, Uttarakhand 248007, India</p>
-<p>We acknowledge complaints within 24 hours and resolve them within 15 days. If you are not satisfied with our answer, you can complain to the Data Protection Board of India. See <a href="grievance.html">Help, complaints and your rights</a>.</p>
+<section class="data" id="data">
+<h2>Before you start</h2>
+<div class="list">
+<details open><summary>Why does it ask for my Google account?</summary><p>Only to sign you in. Google gives StaffKart the name, email address, profile picture and ID of the account. StaffKart never sees your password, and it cannot read your Gmail, contacts or files. The <a href="privacy.html">Privacy Notice</a> lists everything it keeps, and why.</p></details>
+<details><summary>Does it follow my staff around?</summary><p>No. The phone’s location is read once when they tap Check in and once when they tap Check out, to confirm they are at the shop. Never in the background.</p></details>
+<details><summary>Who sees the photos and salaries?</summary><p>Check-in photos are shown only to the employer. A salary is shown to the employer and to the person it belongs to. No shop can see another shop.</p></details>
+<details><summary>Can I delete my account and data?</summary><p>Yes, in the app under Account and privacy, or by email. <a href="delete-account.html">This page</a> says what is deleted, and what the law makes us keep for a while.</p></details>
+<details><summary>What does it cost?</summary><p>Nothing for up to 2 staff; the owner then sees one small ad. Paid plans remove the ad, and the bigger ones cover more staff. The app shows the price before you buy.</p></details>
+<details><summary>Does StaffKart pay the salaries?</summary><p>No. It keeps the records and does the sums. It does not lend, hold or move money.</p></details>
+</div>
+</section>
 </main>
-<footer>StaffKart is run by Prafful Rastogi, Thakurpur Road, near SBI ATM, Joshi Gali, Dehradun, Uttarakhand 248007, India. Email <a href="mailto:gadgetzila02@gmail.com?subject=StaffKart">gadgetzila02@gmail.com</a> · Phone <a href="tel:+916396952224">+91 63969 52224</a></footer>
+
+<footer id="contact">
+<p class="sign" aria-hidden="true">StaffKart</p>
+<div class="foot">
+<p class="reach"><a href="mailto:gadgetzila02@gmail.com?subject=StaffKart">gadgetzila02@gmail.com</a> <span>Monday to Saturday, 10 am to 6 pm IST</span></p>
+<nav class="docs" aria-label="Documents">
+<a href="privacy.html">Privacy Notice</a>
+<a href="privacy-hi.html" lang="hi">गोपनीयता सूचना</a>
+<a href="terms.html">Terms of Service</a>
+<a href="refunds.html">Refunds</a>
+<a href="staff-notice.html">Notice to staff</a>
+<a href="data-processing.html">Data processing terms</a>
+<a href="grievance.html">Help and complaints</a>
+<a href="delete-account.html">Delete account</a>
+</nav>
+</div>
+<p class="small">StaffKart is run by Prafful Rastogi in India, for people aged 18 and over. The phone number and postal address are under <a href="grievance.html">Help and complaints</a>. The pictures show an example shop, not a real customer.</p>
+</footer>
 </body>
 </html>
