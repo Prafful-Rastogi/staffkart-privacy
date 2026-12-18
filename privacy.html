@@ -50,7 +50,6 @@
 <tr><td>Your salary book: employees’ names, joining dates and earlier periods of work with you, salaries and changes, variable pay with the targets achieved and when it was paid, pay days, weekly offs, phone numbers and emails, advances, payments, leave and deduction entries and your notes</td><td>To work out salaries and keep your records, saved in the cloud so they are safe if you lose your phone</td></tr>
 <tr><td>Store details: name, address, map position and allowed check-in distance</td><td>To check that staff are at the store when they check in</td></tr>
 <tr><td>Your plan: Free or a paid plan, when it renews or ends, the store you paid through (Google Play or the App Store) and the product bought. Never your card, UPI or bank details.</td><td>To give you the plan you paid for and keep proper accounts</td></tr>
-<tr><td>A push-notification token (an ID for the app on your phone) and the phone’s operating system</td><td>To send you leave requests and staff requests (corrections, advances and resignations) as notifications</td></tr>
 <tr><td>On Android phones: proof from Google Play that the app and the phone are genuine (the app’s version and signing certificate, and Google Play services’ check of the phone)</td><td>To keep out copies of the app and accounts made by scripts</td></tr>
 <tr><td><strong>Only on the Free plan, on Android phones:</strong> what Google’s ad library collects by itself to show you an ad. This is your phone’s IP address (which shows roughly where you are), app starts and taps, technical reports (crashes, speed and battery use), and IDs of the app and phone and, where they apply, of accounts signed in on the phone. It does not include your phone’s advertising ID.</td><td>To show the ad that pays for the Free plan, count it and stop fraud. We ask Google only for ads that are not based on you as a person. A paid plan removes the ad.</td></tr>
 <tr><td>The version of the Terms you agreed to, and when</td><td>To show that you agreed</td></tr>
@@ -67,7 +66,6 @@
 <tr><td>Advance requests and resignations you send: the amount you ask for or your last working day, your note, and your employer’s answer</td><td>To let you ask your employer for an advance (up to 30% of your salary, less what you still owe) or resign with a month’s notice, and to tell you their answer</td></tr>
 <tr><td>Details you give when you join: your name, father’s name, age, gender, mobile number and address (house and area, city, state and PIN code); whether you are a fresher or, for up to 3 past jobs, the shop or company, its sector, when you worked there and your duties; and, only if you choose to add them, a photo or PDF of each job’s experience letter and of your resume</td><td>To tell the businesses you join about you. Only a business you work at now can see them. You can change or remove them in Profile → My details.</td></tr>
 <tr><td>When you joined: that you read and accepted the business’s rule book and the Notice to staff (and which version), when, and that you confirmed you are 18 or older</td><td>To show you were told the rules and how your data is used before you joined</td></tr>
-<tr><td>A push-notification token and the phone’s operating system</td><td>To tell you when your leave, or a correction, advance or resignation you sent, is decided</td></tr>
 <tr><td>On Android phones: proof from Google Play that the app and the phone are genuine (the app’s version and signing certificate, and Google Play services’ check of the phone)</td><td>To keep out copies of the app and accounts made by scripts</td></tr>
 </table></div>
 <p><strong>Health information is sensitive.</strong> If you choose the “Medical” leave type or write a health reason, your employer will see it. Write only what you are comfortable sharing.</p>
@@ -87,8 +85,7 @@
 <li><strong>We</strong> do not look at your data except to give support you ask for, to fix a fault, to keep StaffKart secure, or when the law requires it. Our admin screen shows each business’s registration details (owner’s name, phone and email, business name) and plan, and nothing about staff. As the operator we have technical access to the database through Google Cloud, and use it only for these reasons.</li>
 <li><strong>Our service providers</strong>, who process data for us under contract:
 <ul>
-<li>Google (Firebase Authentication, Cloud Firestore database, Cloud Functions, Firebase Cloud Messaging, Google Sign-In and, on Android, Firebase App Check with Google Play Integrity): hosting, sign-in, notifications, and checking that requests come from the real app;</li>
-<li>Apple (Apple Push Notification service): notifications on iPhones;</li>
+<li>Google (Firebase Authentication, Cloud Firestore database, Google Sign-In and, on Android, Firebase App Check with Google Play Integrity): hosting, sign-in, and checking that requests come from the real app;</li>
 <li>RevenueCat, Inc.: manages paid plans and receives the owner’s user ID and purchase details from the app stores.</li>
 </ul></li>
 <li><strong>Google Play and the Apple App Store</strong> take payments for paid plans under their own privacy policies. We never receive your card or UPI details.</li>
@@ -99,7 +96,7 @@
 <p>We do not sell or rent personal data. Except for what Google’s ad library collects on the Free plan, as described above, nothing is shared for advertising, and never anything about staff.</p>
 
 <h2>6. Where your data is stored</h2>
-<p>On Google Cloud servers. The database is in Mumbai, India. Our server functions run in Mumbai, India. Some Google services (sign-in, notifications and ads), Apple and RevenueCat may process data in other countries, such as the United States. The DPDP Act allows this unless the Government of India restricts transfers to a country (section 16); we will follow any such restriction.</p>
+<p>On Google Cloud servers. The database is in Mumbai, India. Some Google services (sign-in and ads), Apple and RevenueCat may process data in other countries, such as the United States. The DPDP Act allows this unless the Government of India restricts transfers to a country (section 16); we will follow any such restriction.</p>
 
 <h2>7. How long we keep it</h2>
 <div class="table-wrap"><table>
@@ -109,7 +106,7 @@
 <tr><td>A staff member’s attendance, locations, photos, leave and payslips</td><td>The owner deletes that staff member, or the owner’s account is deleted</td></tr>
 <tr><td>A staff member’s correction, advance and resignation requests and the answers</td><td>The owner deletes that staff member, the staff member deletes their sign-in, or the owner’s account is deleted</td></tr>
 <tr><td>A staff member’s own sign-in, the details they gave when joining, and their experience letters and resume</td><td>They change or remove the details in Profile → My details, or delete their sign-in, which deletes them all (the employer’s records about them stay with the employer)</td></tr>
-<tr><td>Push-notification tokens</td><td>You sign out or delete your account</td></tr>
+<tr><td>Push-notification tokens saved by earlier versions of the app (the app no longer sends notifications)</td><td>You sign out or delete your account</td></tr>
 <tr><td>What Google’s ad library collected (owners on the Free plan)</td><td>Kept by Google, for as long as its own privacy policy says. We do not receive it.</td></tr>
 <tr><td>Registration details of a deleted account (name, phone, email, business name, sign-in method, dates)</td><td>180 days after deletion, as the IT (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 require, then deleted. Only our server can read them.</td></tr>
 <tr><td>Technical logs of requests to our servers (time, account ID and technical details such as the app version)</td><td>One year, for security, as the DPDP Rules require, then deleted</td></tr>
