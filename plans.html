@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plans: StaffKart</title>
+<meta name="description" content="StaffKart plans for shops in India: free for up to 2 staff, and paid plans for more staff with no ads. Every plan has the whole app.">
+<meta name="theme-color" content="#2F55E4">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: Poppins; font-weight: 600; font-display: swap; src: url(fonts/poppins-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: Poppins; font-weight: 700; font-display: swap; src: url(fonts/poppins-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: Hind; font-weight: 400; font-display: swap; src: url(fonts/hind-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: Hind; font-weight: 600; font-display: swap; src: url(fonts/hind-latin-600-normal.woff2) format('woff2'); }
+:root { --blue: #2F55E4; --tint: #EEF3FF; --ink: #0B1736; --line: #D9E1F5; --muted: #4A5675; --edge: clamp(16px, 2.4vw, 40px); --gap: clamp(72px, 10vw, 144px); --head: Poppins, system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: #fff; color: var(--ink); font: 400 18px/1.55 Hind, system-ui, 'Noto Sans', sans-serif; }
+p { margin: 0; }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+h1, h2, h3, .sign { font-family: var(--head); font-weight: 700; margin: 0; }
+h1 { font-size: clamp(56px, 12vw, 176px); line-height: .95; letter-spacing: -.05em; margin-left: -.04em; }
+h2 { font-size: clamp(32px, 5vw, 64px); line-height: 1.05; letter-spacing: -.035em; text-wrap: balance; }
+h3 { font-size: clamp(20px, 1.8vw, 24px); line-height: 1.25; letter-spacing: -.015em; }
+.big { font-size: clamp(20px, 1.9vw, 28px); line-height: 1.4; text-wrap: pretty; }
+.muted { color: var(--muted); }
+b { font-weight: 600; }
+section, header, footer { padding-inline: var(--edge); }
+
+/* the board: the same blue as the home page */
+.board { background: var(--blue); color: #fff; padding-bottom: clamp(40px, 5vw, 72px); }
+.board nav { display: flex; align-items: center; gap: 8px clamp(16px, 2.4vw, 36px); padding-block: 14px; font-weight: 600; font-size: 16px; flex-wrap: wrap; }
+.board nav img { width: 44px; margin: 0 auto 0 -8px; }
+.board nav a { text-decoration: none; padding-block: 10px; }
+.board nav a:hover, .board nav a[aria-current] { text-decoration: underline; }
+.say { display: grid; gap: 20px; padding-top: clamp(16px, 2.4vw, 36px); }
+
+/* the four plans */
+.plans { display: grid; gap: 16px; padding-block: clamp(40px, 5vw, 72px) var(--gap); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.plan { border: 1.5px solid var(--line); border-radius: 20px; padding: 24px 22px 26px; display: grid; gap: 14px; align-content: start; }
+.plan.pick { border-color: var(--blue); box-shadow: 0 0 0 1.5px var(--blue); }
+.tag { justify-self: start; font: 600 13px/1 var(--head); letter-spacing: .02em; text-transform: uppercase; background: var(--tint); color: var(--blue); padding: 7px 10px; border-radius: 99px; }
+.staffn { font: 700 clamp(40px, 4vw, 52px)/1 var(--head); letter-spacing: -.04em; }
+.staffn small { display: block; font: 400 16px/1.4 Hind, system-ui, sans-serif; letter-spacing: 0; color: var(--muted); margin-top: 6px; }
+.price { font-weight: 600; border-top: 1px solid var(--line); padding-top: 14px; }
+.price span { display: block; font-weight: 400; font-size: 15px; color: var(--muted); }
+ul.ticks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 16.5px; }
+ul.ticks li { padding-left: 28px; position: relative; }
+ul.ticks li::before { content: ''; position: absolute; left: 2px; top: .38em; width: 14px; height: 8px; border: solid var(--blue); border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg); }
+ul.ticks li.no::before { width: 12px; height: 0; border-width: 0 0 2.5px 0; transform: none; top: .7em; border-color: var(--muted); }
+
+/* growing: what a bigger plan gives */
+.grow { background: var(--tint); padding-block: var(--gap); display: grid; gap: clamp(32px, 4vw, 56px); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); counter-reset: s; }
+.steps li { background: #fff; border-radius: 20px; padding: 24px 22px; display: grid; gap: 10px; align-content: start; counter-increment: s; }
+.steps li::before { content: counter(s); font: 700 15px/1 var(--head); color: #fff; background: var(--blue); width: 32px; height: 32px; border-radius: 99px; display: grid; place-items: center; }
+
+/* side by side */
+.compare { padding-block: var(--gap); display: grid; gap: clamp(28px, 4vw, 48px); }
+.table-wrap { overflow-x: auto; margin-inline: calc(var(--edge) * -1); padding-inline: var(--edge); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 16.5px; }
+th, td { text-align: left; padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font: 600 16px/1.3 var(--head); position: sticky; top: 0; background: #fff; }
+tbody th { font-weight: 600; width: 34%; }
+td.y { color: var(--blue); font-weight: 600; }
+
+/* the whole app, in detail */
+.all { padding-bottom: var(--gap); display: grid; gap: clamp(28px, 4vw, 48px); }
+.feats { display: grid; gap: clamp(28px, 3vw, 40px) clamp(24px, 4vw, 64px); grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.feats div { display: grid; gap: 8px; align-content: start; border-top: 2px solid var(--ink); padding-top: 16px; }
+
+/* questions */
+.data { padding-block: var(--gap); background: var(--tint); }
+.data .list { margin-top: clamp(32px, 5vw, 72px); display: grid; gap: 8px; }
+details { --q: clamp(19px, 1.7vw, 24px); --in: min(20px, var(--edge)); border-radius: 16px; }
+details[open] { background: #fff; }
+summary { cursor: pointer; padding: 16px var(--in) 16px calc(var(--in) + 1.15 * var(--q)); margin-inline: calc(-1 * var(--in)); font: 600 var(--q)/1.35 var(--head); letter-spacing: -.01em; text-indent: calc(-1.15 * var(--q)); }
+summary:hover { color: var(--blue); }
+details[open] summary { margin-inline: 0; }
+details p { padding: 0 var(--in) 22px calc(var(--in) + 1.15 * var(--q)); max-width: 68ch; }
+
+footer { background: var(--ink); color: #fff; padding-block: clamp(40px, 5vw, 72px) 32px; display: grid; gap: clamp(32px, 4vw, 56px); overflow: hidden; }
+.reach { display: grid; align-content: start; gap: 4px; font: 600 clamp(20px, 2.4vw, 34px)/1.4 var(--head); letter-spacing: -.02em; }
+.reach span { font: 400 18px/1.55 Hind, system-ui, sans-serif; letter-spacing: 0; }
+.docs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
+.small { font-size: 15px; max-width: 90ch; }
+
+@media (min-width: 900px) {
+  .say { grid-template-columns: 5fr 6fr; align-items: end; column-gap: clamp(24px, 6vw, 110px); }
+  .grow > div:first-child, .compare > div:first-child, .all > div:first-child { display: grid; grid-template-columns: 5fr 6fr; column-gap: clamp(24px, 6vw, 110px); align-items: end; }
+  .data { display: grid; grid-template-columns: 5fr 6fr; column-gap: clamp(24px, 6vw, 110px); align-items: start; }
+  .data .list { margin-top: 0; }
+  footer .foot { display: grid; grid-template-columns: 5fr 6fr; column-gap: clamp(24px, 6vw, 110px); }
+}
+@media (max-width: 899px) { .grow > div:first-child, .compare > div:first-child, .all > div:first-child { display: grid; gap: 16px; } .docs { margin-top: 32px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="board">
+<nav aria-label="Main">
+<img src="glyph.svg" alt="" width="44" height="44">
+<a href="index.html">Home</a>
+<a href="index.html#month">How it works</a>
+<a href="plans.html" aria-current="page">Plans</a>
+<a href="#contact">Contact</a>
+</nav>
+<div class="say">
+<h1>Plans</h1>
+<p class="big">Every plan has the whole app. A bigger plan covers more working staff, and every paid plan has no ads. <b>Every paid plan is free for the first 90 days.</b> Staff never pay.</p>
+</div>
+</header>
+
+<main>
+<section class="plans" aria-label="The plans">
+<article class="plan">
+<p class="tag">Free</p>
+<p class="staffn">2 staff<small>working at the same time</small></p>
+<ul class="ticks">
+<li>The whole app: attendance, leave, salary, advances, payslips</li>
+<li>Staff app free, with no ads</li>
+<li class="no">One small ad for you, the owner, on Android</li>
+</ul>
+<p class="price">Free, always<span>No card, no time limit</span></p>
+</article>
+<article class="plan">
+<p class="tag">Paid</p>
+<p class="staffn">2 staff<small>working at the same time</small></p>
+<ul class="ticks">
+<li>Everything in Free</li>
+<li>No ads anywhere</li>
+<li>For a small shop that wants the app without the ad</li>
+</ul>
+<p class="price">Free for the first 90 days<span>Then monthly, or once for life</span></p>
+</article>
+<article class="plan pick">
+<p class="tag">Paid</p>
+<p class="staffn">5 staff<small>working at the same time</small></p>
+<ul class="ticks">
+<li>Everything in 2 staff</li>
+<li>Room for 3 more people: a counter, a delivery hand, a helper</li>
+<li>Staff paused on a smaller plan work again the moment you move up</li>
+</ul>
+<p class="price">Free for the first 90 days<span>Then monthly, or once for life</span></p>
+</article>
+<article class="plan">
+<p class="tag">Paid</p>
+<p class="staffn">No limit<small>on working staff</small></p>
+<ul class="ticks">
+<li>Everything in 5 staff</li>
+<li>Add every person you employ, now and later</li>
+<li>Hire without checking the count: nobody is ever paused for the plan</li>
+</ul>
+<p class="price">Free for the first 90 days<span>Then monthly, or once for life</span></p>
+</article>
+</section>
+
+<section class="grow" aria-labelledby="grow">
+<div>
+<h2 id="grow">What you get when you move to a bigger plan</h2>
+<p class="big">Nothing to set up again. Your rules, staff, attendance, salaries and payslips stay exactly as they are; the plan only lifts the limit.</p>
+</div>
+<ol class="steps">
+<li><h3>More people can work</h3><p>The bigger plan starts the moment you choose it. Everyone it covers can check in, apply for leave and ask for an advance straight away.</p></li>
+<li><h3>Paused staff come back</h3><p>Staff beyond your old limit stay in your salary book but are paused. On the bigger plan they can mark attendance again at once, with nothing to redo.</p></li>
+<li><h3>No ads</h3><p>Every paid plan removes the ad from your screens. Your staff never see ads on any plan.</p></li>
+<li><h3>You pay only the difference</h3><p>Moving up in the middle of a month, Google Play counts what you already paid. Moving down starts when your current plan ends.</p></li>
+</ol>
+</section>
+
+<section class="compare" aria-labelledby="compare">
+<div>
+<h2 id="compare">Side by side</h2>
+<p class="big muted">“Working staff” means people who have joined and not left. People who have left, or who join later, do not count.</p>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col"><span class="muted">What you get</span></th><th scope="col">Free</th><th scope="col">2 staff</th><th scope="col">5 staff</th><th scope="col">Any number</th></tr></thead>
+<tbody>
+<tr><th scope="row">Working staff covered</th><td>2</td><td>2</td><td>5</td><td class="y">No limit</td></tr>
+<tr><th scope="row">Ads for the owner</th><td>One small ad, on Android</td><td class="y">None</td><td class="y">None</td><td class="y">None</td></tr>
+<tr><th scope="row">Check-in with photo and location</th><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+<tr><th scope="row">Leave requests and your own leave rules</th><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+<tr><th scope="row">Salary worked out from attendance</th><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+<tr><th scope="row">Advances, in cash or as a product</th><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+<tr><th scope="row">Payslips as PDF, in the staff app too</th><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+<tr><th scope="row">Final settlement, notice and termination</th><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+<tr><th scope="row">Rule book in Hindi or English</th><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+<tr><th scope="row">Backup of your salary book</th><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+<tr><th scope="row">Staff app, free and with no ads</th><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="all" aria-labelledby="all">
+<div>
+<h2 id="all">Everything in every plan, in detail</h2>
+<p class="big muted">Free included. A paid plan changes how many people can use these, never which of these you get.</p>
+</div>
+<div class="feats">
+<div><h3>Attendance at the shop</h3><p>Staff check in and out with a live photo. The phone’s location is read once at each tap, to confirm they are inside your shop. Late arrival, leaving early and a missing check-out are shown to you; you decide what counts. Days the shop is closed count nothing.</p></div>
+<div><h3>Leave, by your rules</h3><p>Staff apply in the app. You set how many hours ahead they must ask and how many people may be off on the same day. You approve or reject, with a reason they can read. Leave asked too late, or taken after a rejection, counts as uninformed.</p></div>
+<div><h3>Salary, worked out for you</h3><p>Paid offs a month, extra pay for offs not taken, cuts for extra or uninformed leave: you choose the numbers. On pay day the salary is already worked out from attendance and leave, for you to check before you pay.</p></div>
+<div><h3>Advances</h3><p>Staff ask for up to 30% of their salary, less what they still owe, in cash or as a product from your shop at its value. You can allow it only after a number of days of work, and only from a day of the month you choose. You decide how much to cut from each salary.</p></div>
+<div><h3>Payslips</h3><p>Every saved month becomes a payslip PDF you can share. Staff see their own payslips and download them in their app, with the advance still to repay.</p></div>
+<div><h3>When someone leaves</h3><p>Set the last working day weeks ahead, or end a job today with a reason the person can read. Notice and handover are recorded, and Payroll works out the final settlement. Someone who comes back keeps their earlier time in their history.</p></div>
+<div><h3>Your rule book</h3><p>Your rules, hours and leave policy become a rule book each person reads in Hindi or English and accepts before they join. Add rules of your own in your own words.</p></div>
+<div><h3>Your shop on the map</h3><p>One or more shop locations, each with its own check-in distance. Add your Google Maps link to your business details.</p></div>
+<div><h3>Safe and private</h3><p>Your salary book is backed up online with your sign-in, and opens on a new phone. No shop can see another shop’s data, and you can delete your account and data from the app.</p></div>
+</div>
+</section>
+
+<section class="data" aria-labelledby="faq">
+<h2 id="faq">Questions about plans</h2>
+<div class="list">
+<details open><summary>How do I try a paid plan?</summary><p>In the app, open Settings → Plan and tap Start free on any paid plan. It is free for the first 90 days, once for each business, with no payment and no card. You can switch between paid plans during those days.</p></details>
+<details><summary>What does a paid plan cost?</summary><p>The app shows the price of each plan, with any taxes, before you pay. A monthly plan renews each month until you cancel; a plan for life is paid once and never renews. You pay through Google Play, or the App Store on iPhone.</p></details>
+<details><summary>Can I change my plan later?</summary><p>Yes. A bigger plan starts at once, and you pay only the difference. A smaller one starts when the plan you have now ends.</p></details>
+<details><summary>What happens when a plan ends?</summary><p>You are back on Free. Nothing is deleted. Staff beyond the Free limit stay in your salary book, but cannot mark attendance or apply for leave until you choose a bigger plan again.</p></details>
+<details><summary>Do my staff pay, or see ads?</summary><p>No. The staff app is free on every plan, with no ads.</p></details>
+<details><summary>How do I cancel, or get a refund?</summary><p>Cancel any time in Google Play → Payments &amp; subscriptions → Subscriptions. The plan stays until the end of the time you paid for. <a href="refunds.html">Refunds and cancellation</a> has the details, and the <a href="terms.html">Terms of Service</a> cover the rest.</p></details>
+</div>
+</section>
+</main>
+
+<footer id="contact">
+<p class="sign" aria-hidden="true" style="font-size:22.4vw;line-height:.95;letter-spacing:-.055em;margin-left:-.044em;white-space:nowrap">StaffKart</p>
+<div class="foot">
+<p class="reach"><a href="mailto:gadgetzila02@gmail.com?subject=StaffKart%20plans">gadgetzila02@gmail.com</a> <span>Monday to Saturday, 10 am to 6 pm IST</span></p>
+<nav class="docs" aria-label="Documents">
+<a href="privacy.html">Privacy Notice</a>
+<a href="privacy-hi.html" lang="hi">गोपनीयता सूचना</a>
+<a href="terms.html">Terms of Service</a>
+<a href="refunds.html">Refunds</a>
+<a href="staff-notice.html">Notice to staff</a>
+<a href="data-processing.html">Data processing terms</a>
+<a href="grievance.html">Help and complaints</a>
+<a href="delete-account.html">Delete account</a>
+</nav>
+</div>
+<p class="small">StaffKart is run by Prafful Rastogi in India, for people aged 18 and over. Plans and what they cover can change; the app always shows the plan and price before you pay.</p>
+</footer>
+</body>
+</html>
