@@ -31,8 +31,9 @@ section, header, footer { padding-inline: var(--edge); }
 
 /* the board: the same blue as the home page */
 .board { background: var(--blue); color: #fff; padding-bottom: clamp(40px, 5vw, 72px); }
-.board nav { display: flex; align-items: center; gap: 8px clamp(16px, 2.4vw, 36px); padding-block: 14px; font-weight: 600; font-size: 16px; flex-wrap: wrap; }
-.board nav img { width: 44px; margin: 0 auto 0 -8px; }
+.board nav { display: flex; align-items: center; gap: 8px clamp(12px, 2.4vw, 36px); padding-block: 14px; font-weight: 600; font-size: 16px; flex-wrap: wrap; }
+.board nav img { width: 44px; }
+.board nav a.home { margin: 0 auto 0 -8px; padding: 0; line-height: 0; }
 .board nav a { text-decoration: none; padding-block: 10px; }
 .board nav a:hover, .board nav a[aria-current] { text-decoration: underline; }
 .say { display: grid; gap: 20px; padding-top: clamp(16px, 2.4vw, 36px); }
@@ -101,10 +102,10 @@ footer { background: var(--ink); color: #fff; padding-block: clamp(40px, 5vw, 72
 <body>
 <header class="board">
 <nav aria-label="Main">
-<img src="glyph.svg" alt="" width="44" height="44">
-<a href="index.html">Home</a>
+<a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart home" width="44" height="44"></a>
 <a href="index.html#month">How it works</a>
 <a href="plans.html" aria-current="page">Plans</a>
+<a href="privacy.html">Privacy</a>
 <a href="#contact">Contact</a>
 </nav>
 <div class="say">

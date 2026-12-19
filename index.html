@@ -30,8 +30,9 @@ section, header, footer { padding-inline: var(--edge); }
 
 /* the board over the shop: the name, what it is, and the shop window under it */
 .board { background: var(--blue); color: #fff; overflow: hidden; }
-.board nav { display: flex; align-items: center; gap: 8px clamp(16px, 2.4vw, 36px); padding-block: 14px; font-weight: 600; font-size: 16px; }
-.board nav img { width: 44px; border-radius: 0; margin: 0 auto 0 -8px; }
+.board nav { display: flex; align-items: center; gap: 8px clamp(12px, 2.4vw, 36px); padding-block: 14px; font-weight: 600; font-size: 16px; }
+.board nav img { width: 44px; border-radius: 0; }
+.board nav a.home { margin: 0 auto 0 -8px; padding: 0; line-height: 0; }
 .board nav a { text-decoration: none; padding-block: 10px; }
 .board nav a:hover { text-decoration: underline; }
 .say { display: grid; gap: 24px; padding-block: clamp(16px, 2.4vw, 36px) clamp(36px, 4vw, 64px); }
@@ -96,7 +97,7 @@ footer { background: var(--ink); color: #fff; padding-block: clamp(40px, 5vw, 72
 <body>
 <header class="board">
 <nav aria-label="Main">
-<img src="glyph.svg" alt="" width="44" height="44">
+<a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart home" width="44" height="44"></a>
 <a href="#month">How it works</a>
 <a href="plans.html">Plans</a>
 <a href="privacy.html">Privacy</a>
