@@ -45,9 +45,10 @@ header, section, footer { padding-inline: var(--edge); }
 .top { background: var(--blue); color: #fff; padding-bottom: clamp(56px, 7vw, 112px); position: relative; overflow: hidden; }
 .top nav { display: flex; align-items: center; gap: 4px clamp(14px, 2.4vw, 36px); padding-block: 14px; font: 600 var(--s-small)/1 var(--head); position: relative; z-index: 1; }
 .top nav a { text-decoration: none; padding: 14px 0; position: relative; }
-.top nav a:not(.home)::after { content: ''; position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; }
+.top nav a:not(.home):not(.book)::after { content: ''; position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; }
 .top nav a.home { margin: 0 auto 0 -6px; padding: 0; line-height: 0; }
 .top nav img { width: 44px; }
+.top nav a.book { background: #fff; color: var(--ink); border-radius: 99px; padding: 14px 18px; white-space: nowrap; }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(40px, 5vw, 72px); padding-top: clamp(16px, 3vw, 48px); position: relative; z-index: 1; }
 .hero h1 { font-size: var(--s-h1); line-height: .9; letter-spacing: -.055em; margin-left: -.05em; }
 .hero .lede { margin-top: clamp(14px, 1.6vw, 24px); }
@@ -177,16 +178,23 @@ html:not(.js) .shots img, html:not(.js) .said > div { grid-area: auto; }
 html:not(.js) .ans { display: block; }
 html:not(.js) .answer { display: none; }
 
-/* ---------- the invitation, with a blank to fill ---------- */
-.ask { background: var(--blue); color: #fff; padding-block: clamp(96px, 11vw, 168px); }
-.ask form { font: 700 var(--s-h2)/1.15 var(--head); letter-spacing: -.035em; }
-.ask label { display: inline; margin-right: .2em; }
-.ask .blank { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .2em; }
-.ask input { width: 7.6em; height: 1.15em; border: 0; border-radius: .22em; background: var(--blue-l); color: #fff; padding: 0 .3em; font: inherit; letter-spacing: inherit; }
-.ask input::placeholder { color: #fff; opacity: .55; }
-.ask button { height: 1.15em; border: 0; border-radius: .22em; background: #fff; color: var(--ink); padding: 0 .35em; font: inherit; letter-spacing: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: .18em; }
-.ask button svg { width: .6em; height: .6em; }
-.ask p { font-size: var(--s-body); margin-top: 28px; max-width: 60ch; }
+/* ---------- book a demo ---------- */
+.demo { background: var(--blue); color: #fff; padding-block: var(--gap); display: grid; gap: 40px var(--col); align-items: start; scroll-margin-top: 0; }
+.demo .lede { margin-block: 24px 16px; }
+.demo form { background: #fff; color: var(--ink); border-radius: 28px; padding: clamp(20px, 3vw, 44px); display: grid; gap: 20px; }
+.demo form[hidden], .demo .thanks[hidden] { display: none; }
+.demo label { display: block; font: 600 var(--s-body)/1.3 var(--head); margin-bottom: 8px; }
+.demo input { width: 100%; height: 58px; border: 2px solid transparent; border-radius: 14px; background: var(--tint); padding: 0 18px; font-size: var(--s-body); }
+.demo input:focus { border-color: var(--blue); outline: none; }
+.demo input[aria-invalid="true"] { border-color: var(--red); }
+.demo .err { color: var(--red); font-size: var(--s-small); margin-top: 6px; }
+.demo .err:empty { display: none; }
+.demo .trap { position: absolute; left: -9999px; }
+.demo .btn { justify-content: center; }
+.demo .btn:disabled { opacity: .6; cursor: default; }
+.demo .note { font-size: var(--s-small); color: var(--soft); }
+.demo .thanks { background: #fff; color: var(--ink); border-radius: 28px; padding: clamp(24px, 3vw, 44px); }
+.demo .thanks h3 { font-size: var(--s-lede); letter-spacing: -.025em; margin-bottom: 12px; }
 
 /* ---------- close ---------- */
 footer { background: var(--ink); color: #fff; padding-block: clamp(48px, 6vw, 88px) 32px; display: grid; gap: clamp(32px, 4vw, 56px); overflow: hidden; }
@@ -220,6 +228,7 @@ footer .foot { position: relative; z-index: 1; }
   .phones { max-width: none; }
   .feat { grid-template-columns: 7fr 5fr; }
   .data { grid-template-columns: 5fr 7fr; }
+  .demo { grid-template-columns: 5fr 7fr; }
   .data .qs { margin-top: 36px; }
   footer .foot { display: grid; grid-template-columns: 5fr 7fr; column-gap: var(--col); }
 }
@@ -240,8 +249,6 @@ footer .foot { position: relative; z-index: 1; }
   .cards dt { color: var(--soft); font-size: var(--s-small); }
   .cards dd { margin: 0; }
   .docs { margin-top: 32px; }
-  .ask input { width: 100%; }
-  .ask .blank { display: flex; }
 }
 
 /* ---------- motion: travel only, content is never left hidden ---------- */
@@ -253,9 +260,9 @@ footer .foot { position: relative; z-index: 1; }
   .js .hero .stage { animation: rise 1s .25s var(--ease) both; }
   .js [data-rise] { transition: transform .8s var(--ease), opacity .8s var(--ease); transition-delay: calc(var(--i, 0) * 80ms); }
   .js [data-rise]:not(.in) { transform: translateY(28px); opacity: 0; }
-  .btn, .go, .brush button, .days button, .stops button, .list button, .qs button, .ask button, .adv input, .adv input::after { transition: background-color .2s, color .2s, border-color .2s, transform .25s var(--ease); }
-  .btn:hover, .ask button:hover { transform: translateY(-2px); }
-  .btn:active, .ask button:active, .brush button:active, .stops button:active { transform: scale(.96); }
+  .btn, .go, .brush button, .days button, .stops button, .list button, .qs button, .adv input, .adv input::after { transition: background-color .2s, color .2s, border-color .2s, transform .25s var(--ease); }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active, .brush button:active, .stops button:active { transform: scale(.96); }
   .go:hover span { transform: translateX(4px); transition: transform .25s var(--ease); }
   .top nav a::after { transition: transform .3s var(--ease); }
   .top nav a:hover::after, .top nav a:focus-visible::after { transform: scaleX(1); }
@@ -294,10 +301,11 @@ footer .foot { position: relative; z-index: 1; }
 <header class="top">
 <nav aria-label="Main">
 <a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart home" width="44" height="44"></a>
-<a href="#month">How it works</a>
+<a href="#month" class="hide-s">How it works</a>
 <a href="plans.html">Plans</a>
 <a href="privacy.html" class="hide-s">Privacy</a>
 <a href="#contact">Contact</a>
+<a href="#demo" class="book">Book a demo</a>
 </nav>
 <div class="hero">
 <div class="say">
@@ -305,7 +313,7 @@ footer .foot { position: relative; z-index: 1; }
 <p class="lede"><span class="line l2"><span>Attendance in.</span></span><span class="line l3"><span>Salary out.</span></span></p>
 <div class="after">
 <p>The phone app for shops in India. Staff check in with a photo and ask for leave or an advance. You approve, and every salary works itself out. In Hindi and English.</p>
-<div class="acts"><a class="btn light" href="mailto:gadgetzila02@gmail.com?subject=StaffKart">Email us to try it</a> <a class="go" href="#month">See how it works <span aria-hidden="true">→</span></a></div>
+<div class="acts"><a class="btn light" href="#demo">Book a demo</a> <a class="go" href="#month">See how it works <span aria-hidden="true">→</span></a></div>
 <p class="soon">Coming soon on Google Play.</p>
 </div>
 </div>
@@ -447,12 +455,25 @@ footer .foot { position: relative; z-index: 1; }
 <div class="answer" aria-hidden="true" id="answer"></div>
 </section>
 
-<section class="ask" aria-labelledby="ask-label">
-<form id="ask" action="mailto:gadgetzila02@gmail.com" method="get" data-rise>
-<label id="ask-label" for="shop">Try StaffKart at</label>
-<span class="blank"><input id="shop" name="subject" placeholder="your shop" autocomplete="organization" required><button type="submit">ask us <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
+<section class="demo" id="demo" aria-labelledby="demo-title">
+<div data-rise>
+<h2 id="demo-title">Book a demo</h2>
+<p class="lede">See how StaffKart would run your shop.</p>
+<p>Leave your name and number. We call you, show you the app and answer your questions, in Hindi or English. We answer Monday to Saturday, 10 am to 6 pm IST.</p>
+</div>
+<div data-rise style="--i:1">
+<form id="book" novalidate>
+<div><label for="d-name">Your name</label><input id="d-name" name="name" autocomplete="name" maxlength="80" required aria-describedby="e-name"><p class="err" id="e-name"></p></div>
+<div><label for="d-phone">Mobile number</label><input id="d-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required aria-describedby="e-phone"><p class="err" id="e-phone"></p></div>
+<div><label for="d-email">Email</label><input id="d-email" name="email" type="email" autocomplete="email" maxlength="120" required aria-describedby="e-email"><p class="err" id="e-email"></p></div>
+<div class="trap" aria-hidden="true"><label for="d-site">Leave this empty</label><input id="d-site" name="site" tabindex="-1" autocomplete="off"></div>
+<button class="btn blue" type="submit">Book my demo</button>
+<p class="err" id="e-form" role="alert"></p>
+<p class="note">We use these details only to contact you about StaffKart. The <a href="privacy.html">Privacy Notice</a> says how long we keep them.</p>
 </form>
-<p data-rise style="--i:1">This opens an email to us with your shop’s name in it. We answer Monday to Saturday, 10 am to 6 pm IST.</p>
+<noscript><p>This form needs JavaScript. You can write to us instead: <a href="mailto:gadgetzila02@gmail.com?subject=StaffKart%20demo">gadgetzila02@gmail.com</a></p></noscript>
+<div class="thanks" id="thanks" tabindex="-1" hidden><h3>Thank you, <span id="t-name"></span></h3><p>We have your request and will call you on <b id="t-phone"></b>. We answer Monday to Saturday, 10 am to 6 pm IST.</p></div>
+</div>
 </section>
 </main>
 
@@ -594,11 +615,41 @@ footer .foot { position: relative; z-index: 1; }
   });
   big[0].classList.add('on');
 
-  // ---- the blank: an email with the shop's name ----
-  $('#ask').addEventListener('submit', function (e) {
+  // ---- book a demo: saved in the app's database, where only the admin panel can read it (firestore.rules, demoRequests) ----
+  var DB = 'projects/salary-calculator-d06d7/databases/(default)/documents';
+  var CHECK = {
+    name: function (v) { v = v.replace(/\s+/g, ' ').trim(); return v.length < 2 || /[<>@]/.test(v) ? [null, 'Enter your name.'] : [v]; },
+    phone: function (v) { v = v.replace(/[\s().-]/g, '').replace(/^(\+91|0091|91(?=\d{10}$)|0)/, ''); return /^[6-9]\d{9}$/.test(v) ? [v] : [null, 'Enter a 10-digit Indian mobile number.']; },
+    email: function (v) { v = v.trim().toLowerCase(); return /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(v) ? [v] : [null, 'Enter an email like name@gmail.com.']; }
+  };
+  function check(k) {
+    var i = $('#d-' + k), r = CHECK[k](i.value);
+    i.setAttribute('aria-invalid', String(!!r[1])); $('#e-' + k).textContent = r[1] || '';
+    return r[0];
+  }
+  Object.keys(CHECK).forEach(function (k) {
+    $('#d-' + k).addEventListener('input', function () { if (this.getAttribute('aria-invalid') === 'true') check(k); });
+    $('#d-' + k).addEventListener('change', function () { if (this.value) check(k); });
+  });
+  $('#book').addEventListener('submit', function (e) {
     e.preventDefault();
-    var shop = $('#shop').value.trim(); if (!shop) return;
-    location.href = 'mailto:gadgetzila02@gmail.com?subject=' + encodeURIComponent('StaffKart for ' + shop) + '&body=' + encodeURIComponent('Hello,\n\nI would like to try StaffKart at ' + shop + '.\n\nNumber of staff:\nCity:\n');
+    var v = {}, b = $('#book button'), bad = Object.keys(CHECK).filter(function (k) { return !(v[k] = check(k)); });
+    $('#e-form').textContent = '';
+    if (bad.length) { $('#d-' + bad[0]).focus(); return; }
+    var done = function () {
+      $('#t-name').textContent = v.name; $('#t-phone').textContent = '+91 ' + v.phone;
+      $('#book').hidden = true; $('#thanks').hidden = false; $('#thanks').focus();
+    };
+    if ($('#d-site').value) return done(); // only a robot fills in the hidden field
+    var text = function (x) { return { stringValue: x }; };
+    var id = Array.from(crypto.getRandomValues(new Uint8Array(10)), function (n) { return n.toString(16).padStart(2, '0'); }).join('');
+    b.disabled = true; b.textContent = 'Sending…';
+    fetch('https://firestore.googleapis.com/v1/' + DB + ':commit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [{
+      update: { name: DB + '/demoRequests/' + id, fields: { name: text(v.name), phone: text(v.phone), email: text(v.email), status: text('new') } },
+      updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); done(); })
+      .catch(function () { $('#e-form').textContent = 'This was not sent. Check your internet and try again, or write to gadgetzila02@gmail.com.'; })
+      .then(function () { b.disabled = false; b.textContent = 'Book my demo'; });
   });
 })();
 </script>

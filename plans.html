@@ -36,6 +36,8 @@ section, header, footer { padding-inline: var(--edge); }
 .board nav a.home { margin: 0 auto 0 -8px; padding: 0; line-height: 0; }
 .board nav a { text-decoration: none; padding-block: 10px; }
 .board nav a:hover, .board nav a[aria-current] { text-decoration: underline; }
+.board nav a.book { background: #fff; color: #0B1736; border-radius: 99px; padding: 12px 18px; white-space: nowrap; text-decoration: none; }
+@media (max-width: 699px) { .board nav a.hide-s { display: none; } }
 .say { display: grid; gap: 20px; padding-top: clamp(16px, 2.4vw, 36px); }
 
 /* the plans */
@@ -105,10 +107,11 @@ footer { background: var(--ink); color: #fff; padding-block: clamp(40px, 5vw, 72
 <header class="board">
 <nav aria-label="Main">
 <a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart home" width="44" height="44"></a>
-<a href="index.html#month">How it works</a>
+<a href="index.html#month" class="hide-s">How it works</a>
 <a href="plans.html" aria-current="page">Plans</a>
-<a href="privacy.html">Privacy</a>
+<a href="privacy.html" class="hide-s">Privacy</a>
 <a href="#contact">Contact</a>
+<a href="index.html#demo" class="book">Book a demo</a>
 </nav>
 <div class="say">
 <h1>Plans</h1>
