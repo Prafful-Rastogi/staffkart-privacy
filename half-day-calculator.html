@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Half-day time calculator · StaffKart</title>
+<meta name="description" content="Find the half-day time from your shop’s opening and closing hours, night shifts included.">
+<link rel="alternate" hreflang="en" href="https://staffkart.in/half-day-calculator.html">
+<link rel="alternate" hreflang="hi" href="https://staffkart.in/half-day-calculator-hi.html">
+<link rel="alternate" hreflang="x-default" href="https://staffkart.in/half-day-calculator.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Half-day time calculator · StaffKart">
+<meta property="og:description" content="Find the half-day time from your shop’s opening and closing hours, night shifts included.">
+<meta property="og:url" content="https://staffkart.in/half-day-calculator.html">
+<meta property="og:image" content="https://staffkart.in/img/share.jpg">
+<meta property="og:locale" content="en_IN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2F55E4">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tools.css">
+<link rel="canonical" href="https://staffkart.in/half-day-calculator.html">
+</head>
+<body>
+<header class="board">
+<nav aria-label="Main">
+<details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></summary><div class="panel">
+<a href="index.html#day">How it works</a>
+<a href="index.html#features">Features</a>
+<a href="plans.html">Plans</a>
+<a href="tools.html">Free tools</a>
+<a href="index.html#demo">Book a demo</a>
+<a href="#contact">Contact</a>
+<a href="privacy.html">Privacy</a>
+<a href="grievance.html">Help</a>
+</div></details>
+<a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart home" width="44" height="44"></a>
+<div class="langs" role="group" aria-label="Language"><a href="half-day-calculator.html" lang="en" hreflang="en" aria-current="true">English</a><a href="half-day-calculator-hi.html" lang="hi" hreflang="hi">हिंदी</a></div>
+</nav>
+<div class="say">
+<h1>Half-day calculator</h1>
+<p class="big">The half-day time is the exact middle of the working hours.</p>
+</div>
+</header>
+<main>
+<div class="tool" id="half-tool">
+<form class="card" novalidate>
+<div class="pair">
+<div class="field"><label for="start">Shift starts</label><input id="start" type="time" value="10:00" required aria-describedby="start-e"><p class="err" id="start-e"></p></div>
+<div class="field"><label for="end">Shift ends</label><input id="end" type="time" value="20:00" required aria-describedby="end-e"><p class="err" id="end-e"></p></div>
+</div>
+<p class="hint">Use your shop’s opening and closing time. Closing after midnight? 6 PM to 2 AM works too.</p>
+</form>
+<div class="card result" aria-live="polite">
+<div class="dial">
+<svg viewBox="0 0 200 200" aria-hidden="true"><circle class="track" cx="100" cy="100" r="86" pathLength="100"/><circle class="one" cx="100" cy="100" r="86" pathLength="100"/><circle class="two" cx="100" cy="100" r="86" pathLength="100"/><circle class="dot" cx="100" cy="14" r="9"/></svg>
+<div><span>Half day at</span><strong id="mid">–</strong></div>
+</div>
+<dl class="halves">
+<div><dt>First half</dt><dd id="one">–</dd></div>
+<div><dt>Second half</dt><dd id="two">–</dd></div>
+<div><dt>Whole day</dt><dd id="all">–</dd></div>
+</dl>
+</div>
+</div>
+<section class="note">
+<h2>How it is worked out</h2>
+<p>Count the hours from start to end and cut them in two. 10 AM to 8 PM is 10 hours, so each half is 5 hours and the half-day time is 3:00 PM. A break is counted as part of the hours.</p>
+</section>
+<p class="private">What you type stays on your phone or computer. Nothing is sent or saved anywhere.</p>
+</main>
+<aside class="app">
+<p class="lede">StaffKart keeps the attendance and works out every salary from it.</p>
+<a class="btn light" href="index.html">See the app</a>
+</aside>
+<footer id="contact">
+<nav class="docs" aria-label="More pages">
+<a href="tools.html">Free tools</a>
+<a href="plans.html">Plans</a>
+<a href="privacy.html">Privacy Notice</a>
+<a href="privacy-hi.html" lang="hi">गोपनीयता सूचना</a>
+<a href="terms.html">Terms of Service</a>
+<a href="grievance.html">Help and complaints</a>
+</nav>
+<p class="small">StaffKart is run by Prafful Rastogi in India. <a href="mailto:gadgetzila02@gmail.com">gadgetzila02@gmail.com</a></p>
+</footer>
+<script src="sums.js"></script>
+<script src="tools.js"></script>
+</body>
+</html>

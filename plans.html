@@ -37,7 +37,17 @@ section, header, footer { padding-inline: var(--edge); }
 .board nav a { text-decoration: none; padding-block: 10px; }
 .board nav a:hover, .board nav a[aria-current] { text-decoration: underline; }
 .board nav a.book { background: #fff; color: #0B1736; border-radius: 99px; padding: 12px 18px; white-space: nowrap; text-decoration: none; }
-@media (max-width: 699px) { .board nav a.hide-s { display: none; } }
+/* three lines at the side: the menu slides in over the page */
+.menu summary { display: grid; place-items: center; width: 48px; height: 48px; margin-left: -11px; border-radius: 14px; list-style: none; cursor: pointer; position: relative; z-index: 2; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu[open] summary::before { content: ''; position: fixed; inset: 0; background: rgba(11, 23, 54, .55); cursor: default; animation: menuDim .25s ease both; }
+.menu .panel { position: fixed; z-index: 3; inset: 0 auto 0 0; display: flex; flex-direction: column; width: min(330px, 82vw); padding: 28px 16px; overflow-y: auto; color: #fff; background: #0B1736; animation: menuIn .32s cubic-bezier(.2, .8, .2, 1) both; }
+.board nav .menu .panel a { display: block; padding: 17px 14px; border-radius: 14px; font: 600 20px/1.2 Poppins, system-ui, sans-serif; text-decoration: none; }
+.board nav .menu .panel a::after { display: none; }
+.board nav .menu .panel a:hover, .board nav .menu .panel a:focus-visible, .board nav .menu .panel a[aria-current] { background: rgba(255, 255, 255, .12); }
+@keyframes menuIn { from { transform: translateX(-100%); } } @keyframes menuDim { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .menu .panel, .menu[open] summary::before { animation: none; } }
+.board nav { position: relative; z-index: 20; } .board nav .menu .panel a:hover { text-decoration: none; }
 .say { display: grid; gap: 20px; padding-top: clamp(16px, 2.4vw, 36px); }
 
 /* the plans */
@@ -79,12 +89,12 @@ td.y { color: var(--blue); font-weight: 600; }
 /* questions */
 .data { padding-block: var(--gap); background: var(--tint); }
 .data .list { margin-top: clamp(32px, 5vw, 72px); display: grid; gap: 8px; }
-details { --q: clamp(19px, 1.7vw, 24px); --in: min(20px, var(--edge)); border-radius: 16px; }
-details[open] { background: #fff; }
-summary { cursor: pointer; padding: 16px var(--in) 16px calc(var(--in) + 1.15 * var(--q)); margin-inline: calc(-1 * var(--in)); font: 600 var(--q)/1.35 var(--head); letter-spacing: -.01em; text-indent: calc(-1.15 * var(--q)); }
-summary:hover { color: var(--blue); }
-details[open] summary { margin-inline: 0; }
-details p { padding: 0 var(--in) 22px calc(var(--in) + 1.15 * var(--q)); max-width: 68ch; }
+.data details { --q: clamp(19px, 1.7vw, 24px); --in: min(20px, var(--edge)); border-radius: 16px; }
+.data details[open] { background: #fff; }
+.data summary { cursor: pointer; padding: 16px var(--in) 16px calc(var(--in) + 1.15 * var(--q)); margin-inline: calc(-1 * var(--in)); font: 600 var(--q)/1.35 var(--head); letter-spacing: -.01em; text-indent: calc(-1.15 * var(--q)); }
+.data summary:hover { color: var(--blue); }
+.data details[open] summary { margin-inline: 0; }
+.data details p { padding: 0 var(--in) 22px calc(var(--in) + 1.15 * var(--q)); max-width: 68ch; }
 
 footer { background: var(--ink); color: #fff; padding-block: clamp(40px, 5vw, 72px) 32px; display: grid; gap: clamp(32px, 4vw, 56px); overflow: hidden; }
 .reach { display: grid; align-content: start; gap: 4px; font: 600 clamp(20px, 2.4vw, 34px)/1.4 var(--head); letter-spacing: -.02em; }
@@ -102,15 +112,23 @@ footer { background: var(--ink); color: #fff; padding-block: clamp(40px, 5vw, 72
 @media (max-width: 899px) { .grow > div:first-child, .all > div:first-child { display: grid; gap: 16px; } .docs { margin-top: 32px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How does the free trial work?","acceptedAnswer":{"@type":"Answer","text":"It starts by itself when you register your shop in the app: 30 days, for up to 50 staff, with no payment and no card. Each business gets it once. Nothing is charged when it ends; you choose a plan if you want to go on."}},{"@type":"Question","name":"What does a plan cost?","acceptedAnswer":{"@type":"Answer","text":"From ₹149 a month for 3 staff. The app shows the price of each plan, with any taxes, before you pay. A plan renews each month or each year until you cancel. You pay through Google Play, or the App Store on iPhone."}},{"@type":"Question","name":"Can I change my plan later?","acceptedAnswer":{"@type":"Answer","text":"Yes. A bigger plan starts at once, and you pay only the difference. A smaller one starts when the plan you have now ends."}},{"@type":"Question","name":"What happens when the free trial or a plan ends?","acceptedAnswer":{"@type":"Answer","text":"Your staff cannot mark attendance or apply for leave, and you cannot add staff or work out new salaries, until you choose a plan. Nothing is deleted: you can still see and download everything. Those days do not count as absences."}},{"@type":"Question","name":"Do my staff pay?","acceptedAnswer":{"@type":"Answer","text":"No. The staff app is free for your staff, and StaffKart shows no ads."}},{"@type":"Question","name":"How do I cancel, or get a refund?","acceptedAnswer":{"@type":"Answer","text":"Cancel any time in Google Play → Payments & subscriptions → Subscriptions. The plan stays until the end of the time you paid for. Refunds and cancellation has the details, and the Terms of Service cover the rest."}}]}</script>
+<link rel="canonical" href="https://staffkart.in/plans.html">
 </head>
 <body>
 <header class="board">
 <nav aria-label="Main">
-<a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart home" width="44" height="44"></a>
-<a href="index.html#month" class="hide-s">How it works</a>
+<details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></summary><div class="panel">
+<a href="index.html#day">How it works</a>
+<a href="index.html#features">Features</a>
 <a href="plans.html" aria-current="page">Plans</a>
-<a href="privacy.html" class="hide-s">Privacy</a>
+<a href="tools.html">Free tools</a>
+<a href="index.html#demo">Book a demo</a>
 <a href="#contact">Contact</a>
+<a href="privacy.html">Privacy</a>
+<a href="grievance.html">Help</a>
+</div></details>
+<a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart home" width="44" height="44"></a>
 <a href="index.html#demo" class="book">Book a demo</a>
 </nav>
 <div class="say">
@@ -207,6 +225,7 @@ footer { background: var(--ink); color: #fff; padding-block: clamp(40px, 5vw, 72
 <div class="foot">
 <p class="reach"><a href="mailto:gadgetzila02@gmail.com?subject=StaffKart%20plans">gadgetzila02@gmail.com</a> <span>Monday to Saturday, 10 am to 6 pm IST</span></p>
 <nav class="docs" aria-label="Documents">
+<a href="tools.html">Free tools</a>
 <a href="privacy.html">Privacy Notice</a>
 <a href="privacy-hi.html" lang="hi">गोपनीयता सूचना</a>
 <a href="terms.html">Terms of Service</a>
@@ -219,5 +238,10 @@ footer { background: var(--ink); color: #fff; padding-block: clamp(40px, 5vw, 72
 </div>
 <p class="small">StaffKart is run by Prafful Rastogi in India, for people aged 18 and over. Plans and what they cover can change; the app always shows the plan and price before you pay.</p>
 </footer>
+<script>
+// The menu closes on a link, on Escape and on a tap beside it (the dimmed page is part of its button)
+(function () { var m = document.querySelector('.menu'); m.addEventListener('click', function (e) { if (e.target.closest('a')) m.open = false; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && m.open) { m.open = false; m.querySelector('summary').focus(); } }); })();
+</script>
 </body>
 </html>

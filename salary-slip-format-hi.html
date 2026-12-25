@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>सैलरी स्लिप फ़ॉर्मैट · StaffKart</title>
+<meta name="description" content="सैलरी स्लिप भरें और छापें या PDF बनाएँ।">
+<link rel="alternate" hreflang="en" href="https://staffkart.in/salary-slip-format.html">
+<link rel="alternate" hreflang="hi" href="https://staffkart.in/salary-slip-format-hi.html">
+<link rel="alternate" hreflang="x-default" href="https://staffkart.in/salary-slip-format.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="सैलरी स्लिप फ़ॉर्मैट · StaffKart">
+<meta property="og:description" content="सैलरी स्लिप भरें और छापें या PDF बनाएँ।">
+<meta property="og:url" content="https://staffkart.in/salary-slip-format-hi.html">
+<meta property="og:image" content="https://staffkart.in/img/share.jpg">
+<meta property="og:locale" content="hi_IN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2F55E4">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tools.css">
+<link rel="canonical" href="https://staffkart.in/salary-slip-format-hi.html">
+</head>
+<body>
+<header class="board">
+<nav aria-label="मुख्य">
+<details class="menu"><summary aria-label="मेनू"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></summary><div class="panel">
+<a href="index.html#day">कैसे चलता है</a>
+<a href="index.html#features">सुविधाएँ</a>
+<a href="plans.html">प्लान</a>
+<a href="tools-hi.html">मुफ़्त टूल</a>
+<a href="index.html#demo">डेमो बुक करें</a>
+<a href="#contact">संपर्क</a>
+<a href="privacy-hi.html">गोपनीयता</a>
+<a href="grievance.html">मदद</a>
+</div></details>
+<a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart होम" width="44" height="44"></a>
+<div class="langs" role="group" aria-label="भाषा"><a href="salary-slip-format.html" lang="en" hreflang="en">English</a><a href="salary-slip-format-hi.html" lang="hi" hreflang="hi" aria-current="true">हिंदी</a></div>
+</nav>
+<div class="say">
+<h1>सैलरी स्लिप</h1>
+<p class="big">महीने का हिसाब भरिए, फिर स्लिप छापिए या PDF बना लीजिए।</p>
+</div>
+</header>
+<main>
+<div class="tool" id="slip-tool">
+<form class="card" novalidate>
+<div class="field"><label for="shop">दुकान का नाम और पता</label><input id="shop" autocomplete="off" maxlength="120" data-out="o-shop"></div>
+<div class="pair">
+<div class="field"><label for="who">कर्मचारी का नाम</label><input id="who" autocomplete="off" maxlength="80" data-out="o-who"></div>
+<div class="field"><label for="job">काम</label><input id="job" autocomplete="off" maxlength="60" data-out="o-job"></div>
+</div>
+<div class="pair">
+<div class="field"><label for="month">महीना</label><select id="month" data-months></select></div>
+<div class="field"><label for="year">साल</label><select id="year" data-years></select></div>
+</div>
+<div class="pair">
+<div class="field"><label for="paid">कितने दिन का पैसा</label><input id="paid" inputmode="decimal" autocomplete="off" maxlength="6" data-out="o-paid"></div>
+<div class="field"><label for="mode">पैसा कैसे दिया</label><select id="mode" data-out="o-mode"><option>नक़द</option><option>UPI</option><option>बैंक से</option><option>चेक</option></select></div>
+</div>
+<fieldset><legend>कमाई (₹)</legend><div class="pair">
+<div class="field"><label for="e1">तनख़्वाह</label><input id="e1" inputmode="decimal" autocomplete="off" data-money="earn" aria-describedby="e1-e"><p class="err" id="e1-e"></p></div>
+<div class="field"><label for="e2">भत्ते</label><input id="e2" inputmode="decimal" autocomplete="off" data-money="earn" aria-describedby="e2-e"><p class="err" id="e2-e"></p></div>
+<div class="field"><label for="e3">ओवरटाइम</label><input id="e3" inputmode="decimal" autocomplete="off" data-money="earn" aria-describedby="e3-e"><p class="err" id="e3-e"></p></div>
+<div class="field"><label for="e4">बोनस या इनाम</label><input id="e4" inputmode="decimal" autocomplete="off" data-money="earn" aria-describedby="e4-e"><p class="err" id="e4-e"></p></div>
+</div></fieldset>
+<fieldset><legend>कटौती (₹)</legend><div class="pair">
+<div class="field"><label for="d1">ग़ैरहाज़िरी</label><input id="d1" inputmode="decimal" autocomplete="off" data-money="cut" aria-describedby="d1-e"><p class="err" id="d1-e"></p></div>
+<div class="field"><label for="d2">एडवांस वापसी</label><input id="d2" inputmode="decimal" autocomplete="off" data-money="cut" aria-describedby="d2-e"><p class="err" id="d2-e"></p></div>
+<div class="field"><label for="d3">PF / ESI</label><input id="d3" inputmode="decimal" autocomplete="off" data-money="cut" aria-describedby="d3-e"><p class="err" id="d3-e"></p></div>
+<div class="field"><label for="d4">अन्य</label><input id="d4" inputmode="decimal" autocomplete="off" data-money="cut" aria-describedby="d4-e"><p class="err" id="d4-e"></p></div>
+</div></fieldset>
+<div class="acts"><button class="btn blue" type="button" id="print">छापें या PDF बनाएँ</button></div>
+<p class="hint">कॉपी रखनी हो तो प्रिंट वाली स्क्रीन में “Save as PDF” चुनिए।</p>
+</form>
+<div class="side">
+<p class="warn" id="warn" role="status" hidden></p>
+<article class="paper slip" aria-label="स्लिप की झलक">
+<header><h2 data-empty="आपकी दुकान" id="o-shop"></h2><p>सैलरी स्लिप · <span id="o-month"></span></p></header>
+<dl class="who">
+<div><dt>नाम</dt><dd id="o-who"></dd></div>
+<div><dt>काम</dt><dd id="o-job"></dd></div>
+<div><dt>दिन</dt><dd id="o-paid"></dd></div>
+<div><dt>भुगतान</dt><dd id="o-mode"></dd></div>
+</dl>
+<table><caption>कमाई</caption><tbody id="o-earn"></tbody><tfoot><tr><th scope="row">कुल कमाई</th><td id="o-earned"></td></tr></tfoot></table>
+<table><caption>कटौती</caption><tbody id="o-cut"></tbody><tfoot><tr><th scope="row">कुल कटौती</th><td id="o-deducted"></td></tr></tfoot></table>
+<p class="net"><span>हाथ में मिले</span><strong id="o-net"></strong></p>
+<p class="signs"><span>मालिक के दस्तख़त</span><span>कर्मचारी के दस्तख़त</span></p>
+</article>
+</div>
+</div>
+<section class="note">
+<h2>स्लिप में क्या होना चाहिए</h2>
+<p>वेतन संहिता, 2019 की धारा 50(3) कहती है कि हर मालिक वेतन पर्ची देगा, उस रूप में जो सरकार के नियम तय करें। अपने राज्य का फ़ॉर्म देख लीजिए। (खेती या घर के काम के लिए पाँच से ज़्यादा लोग न रखने वालों पर यह लागू नहीं है।)</p>
+<p>साफ़ स्लिप में दुकान, कर्मचारी, महीना, कितने दिन का पैसा, हर कमाई, हर कटौती, हाथ में कितना मिला और कैसे, यह सब दिखता है।</p>
+<p>धारा 18(3) के अनुसार एक वेतन अवधि की सारी कटौतियाँ मिलाकर वेतन के आधे से ज़्यादा नहीं हो सकतीं।</p>
+<p class="hint">आम जानकारी है, क़ानूनी सलाह नहीं। राज्यों के नियम अलग हो सकते हैं। <a href="https://www.labour.gov.in/static/uploads/2025/06/c328da14bbb15fc4ad571dc33e7a4ab3.pdf" rel="noopener">संहिता पढ़ें (श्रम मंत्रालय)</a></p>
+</section>
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+<p class="private">आप जो लिखते हैं वह आपके फ़ोन या कंप्यूटर में ही रहता है। कहीं भेजा या सेव नहीं किया जाता।</p>
+</main>
+<aside class="app">
+<p class="lede">StaffKart हाज़िरी रखता है और उसी से हर तनख़्वाह का हिसाब लगा देता है।</p>
+<a class="btn light" href="index.html">ऐप देखें</a>
+</aside>
+<footer id="contact">
+<nav class="docs" aria-label="और पेज">
+<a href="tools-hi.html">मुफ़्त टूल</a>
+<a href="plans.html">प्लान</a>
+<a href="privacy.html">Privacy Notice</a>
+<a href="privacy-hi.html" lang="hi">गोपनीयता सूचना</a>
+<a href="terms.html">Terms of Service</a>
+<a href="grievance.html">मदद और शिकायत</a>
+</nav>
+<p class="small">StaffKart भारत में प्रफुल्ल रस्तोगी चलाते हैं। <a href="mailto:gadgetzila02@gmail.com">gadgetzila02@gmail.com</a></p>
+</footer>
+<script src="sums.js"></script>
+<script src="tools.js"></script>
+</body>
+</html>

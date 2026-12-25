@@ -455,7 +455,21 @@
     return isFinite(n) ? n : 0;
   }
 
+  // Rows for Excel. The mark at the start makes Excel read Hindi; text that starts like a formula gets a '
+  // in front, so that Excel never runs it. Numbers are written as they are (a minus is only a minus)
+  function csv(rows) {
+    return '\ufeff' + rows.map(function (r) {
+      return r.map(function (v) {
+        if (typeof v === 'number') return String(v);
+        v = String(v == null ? '' : v);
+        if (/^\s*[=+\-@\t\r]/.test(v)) v = "'" + v;
+        return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+      }).join(',');
+    }).join('\r\n') + '\r\n';
+  }
+
   return {
+    csv: csv,
     QUOTA: QUOTA,
     OFFS_CUT_START: OFFS_CUT_START,
     OFFS_GONE_AT: OFFS_GONE_AT,

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>महीने की हाज़िरी शीट · StaffKart</title>
+<meta name="description" content="स्टाफ़ के नाम वाली महीने की हाज़िरी शीट बनाएँ। छापें या Excel के लिए डाउनलोड करें।">
+<link rel="alternate" hreflang="en" href="https://staffkart.in/attendance-sheet.html">
+<link rel="alternate" hreflang="hi" href="https://staffkart.in/attendance-sheet-hi.html">
+<link rel="alternate" hreflang="x-default" href="https://staffkart.in/attendance-sheet.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="महीने की हाज़िरी शीट · StaffKart">
+<meta property="og:description" content="स्टाफ़ के नाम वाली महीने की हाज़िरी शीट बनाएँ। छापें या Excel के लिए डाउनलोड करें।">
+<meta property="og:url" content="https://staffkart.in/attendance-sheet-hi.html">
+<meta property="og:image" content="https://staffkart.in/img/share.jpg">
+<meta property="og:locale" content="hi_IN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2F55E4">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tools.css">
+<link rel="canonical" href="https://staffkart.in/attendance-sheet-hi.html">
+</head>
+<body>
+<header class="board">
+<nav aria-label="मुख्य">
+<details class="menu"><summary aria-label="मेनू"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></summary><div class="panel">
+<a href="index.html#day">कैसे चलता है</a>
+<a href="index.html#features">सुविधाएँ</a>
+<a href="plans.html">प्लान</a>
+<a href="tools-hi.html">मुफ़्त टूल</a>
+<a href="index.html#demo">डेमो बुक करें</a>
+<a href="#contact">संपर्क</a>
+<a href="privacy-hi.html">गोपनीयता</a>
+<a href="grievance.html">मदद</a>
+</div></details>
+<a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart होम" width="44" height="44"></a>
+<div class="langs" role="group" aria-label="भाषा"><a href="attendance-sheet.html" lang="en" hreflang="en">English</a><a href="attendance-sheet-hi.html" lang="hi" hreflang="hi" aria-current="true">हिंदी</a></div>
+</nav>
+<div class="say">
+<h1>हाज़िरी शीट</h1>
+<p class="big">स्टाफ़ के नाम डालिए। महीने का रजिस्टर तैयार, छापिए या Excel में खोलिए।</p>
+</div>
+</header>
+<main>
+<div class="tool wide" id="sheet-tool">
+<form class="card" novalidate>
+<div class="field"><label for="shop">दुकान का नाम</label><input id="shop" autocomplete="off" maxlength="80"></div>
+<div class="pair">
+<div class="field"><label for="month">महीना</label><select id="month" data-months></select></div>
+<div class="field"><label for="year">साल</label><select id="year" data-years></select></div>
+</div>
+<div class="field"><label for="off">साप्ताहिक छुट्टी</label><select id="off" data-off></select></div>
+<div class="field"><label for="staff">स्टाफ़ के नाम, हर लाइन में एक</label><textarea id="staff" rows="6" aria-describedby="staff-e"></textarea><p class="err" id="staff-e"></p></div>
+<div class="acts"><button class="btn blue" type="button" id="print">छापें</button><button class="btn" type="button" id="csv">Excel के लिए डाउनलोड</button></div>
+<p class="hint">A4 काग़ज़ पर आड़ा छापें। आए तो P, नहीं आए तो A, हाफ़ डे तो H लिखें।</p>
+</form>
+<div class="paper sheet" tabindex="0" role="region" aria-label="शीट की झलक">
+<h2 id="s-title"></h2>
+<table id="s-table"></table>
+</div>
+</div>
+<style>@page { size: A4 landscape; margin: 8mm; }</style>
+<p class="private">आप जो लिखते हैं वह आपके फ़ोन या कंप्यूटर में ही रहता है। कहीं भेजा या सेव नहीं किया जाता।</p>
+</main>
+<aside class="app">
+<p class="lede">StaffKart हाज़िरी रखता है और उसी से हर तनख़्वाह का हिसाब लगा देता है।</p>
+<a class="btn light" href="index.html">ऐप देखें</a>
+</aside>
+<footer id="contact">
+<nav class="docs" aria-label="और पेज">
+<a href="tools-hi.html">मुफ़्त टूल</a>
+<a href="plans.html">प्लान</a>
+<a href="privacy.html">Privacy Notice</a>
+<a href="privacy-hi.html" lang="hi">गोपनीयता सूचना</a>
+<a href="terms.html">Terms of Service</a>
+<a href="grievance.html">मदद और शिकायत</a>
+</nav>
+<p class="small">StaffKart भारत में प्रफुल्ल रस्तोगी चलाते हैं। <a href="mailto:gadgetzila02@gmail.com">gadgetzila02@gmail.com</a></p>
+</footer>
+<script src="sums.js"></script>
+<script src="tools.js"></script>
+</body>
+</html>

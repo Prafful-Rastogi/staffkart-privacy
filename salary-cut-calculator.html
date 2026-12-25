@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salary cut calculator for absent days · StaffKart</title>
+<meta name="description" content="Work out the salary cut for days absent, with every step shown and the Code on Wages limit.">
+<link rel="alternate" hreflang="en" href="https://staffkart.in/salary-cut-calculator.html">
+<link rel="alternate" hreflang="hi" href="https://staffkart.in/salary-cut-calculator-hi.html">
+<link rel="alternate" hreflang="x-default" href="https://staffkart.in/salary-cut-calculator.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Salary cut calculator for absent days · StaffKart">
+<meta property="og:description" content="Work out the salary cut for days absent, with every step shown and the Code on Wages limit.">
+<meta property="og:url" content="https://staffkart.in/salary-cut-calculator.html">
+<meta property="og:image" content="https://staffkart.in/img/share.jpg">
+<meta property="og:locale" content="en_IN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2F55E4">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tools.css">
+<link rel="canonical" href="https://staffkart.in/salary-cut-calculator.html">
+</head>
+<body>
+<header class="board">
+<nav aria-label="Main">
+<details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></summary><div class="panel">
+<a href="index.html#day">How it works</a>
+<a href="index.html#features">Features</a>
+<a href="plans.html">Plans</a>
+<a href="tools.html">Free tools</a>
+<a href="index.html#demo">Book a demo</a>
+<a href="#contact">Contact</a>
+<a href="privacy.html">Privacy</a>
+<a href="grievance.html">Help</a>
+</div></details>
+<a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart home" width="44" height="44"></a>
+<div class="langs" role="group" aria-label="Language"><a href="salary-cut-calculator.html" lang="en" hreflang="en" aria-current="true">English</a><a href="salary-cut-calculator-hi.html" lang="hi" hreflang="hi">हिंदी</a></div>
+</nav>
+<div class="say">
+<h1>Salary cut calculator</h1>
+<p class="big">Staff missed some days? See what to cut and what to pay, step by step.</p>
+</div>
+</header>
+<main>
+<div class="tool" id="cut-tool">
+<form class="card" novalidate>
+<div class="field"><label for="salary">Monthly salary (₹)</label><input id="salary" inputmode="decimal" autocomplete="off" placeholder="for example 15,000" aria-describedby="salary-e"><p class="err" id="salary-e"></p></div>
+<div class="pair">
+<div class="field"><label for="month">Month</label><select id="month" data-months></select></div>
+<div class="field"><label for="year">Year</label><select id="year" data-years></select></div>
+</div>
+<div class="pair">
+<div class="field"><label for="off">Weekly off</label><select id="off" data-off></select></div>
+<div class="field"><label for="working">Working days in the month</label><input id="working" inputmode="numeric" autocomplete="off" aria-describedby="working-h working-e"><p class="err" id="working-e"></p></div>
+</div>
+<p class="hint" id="working-h">Change the working days if the shop was shut on more days.</p>
+<div class="field"><label for="absent">Days absent</label><input id="absent" inputmode="decimal" autocomplete="off" placeholder="for example 2 or 1.5" aria-describedby="absent-e"><p class="err" id="absent-e"></p></div>
+<fieldset><legend>How is one day counted?</legend><div class="choice">
+<label><input type="radio" name="method" value="30" checked><span>30 days</span></label>
+<label><input type="radio" name="method" value="month"><span>Days in the month</span></label>
+<label><input type="radio" name="method" value="working"><span>Working days</span></label>
+</div></fieldset>
+</form>
+<div class="card result" aria-live="polite">
+<p class="net"><span>Salary to pay</span><strong id="pay">–</strong></p>
+<div class="bar" aria-hidden="true"><i id="bar"></i></div>
+<p class="cutline">Cut for absence <b id="cut">–</b></p>
+<p class="warn" id="warn" hidden></p>
+<ol class="steps" id="steps"></ol>
+<p class="hint" id="wait">Type the salary and the days absent to see the sum.</p>
+</div>
+</div>
+<section class="note">
+<h2>The most you can cut</h2>
+<p>Under section 20(2) of the Code on Wages, 2019, a cut for absence may not be a bigger share of the month’s wages than the share of the required time that was missed. If someone had to work 26 days and missed 2, the cut may not be more than 2 out of 26 parts of the wages.</p>
+<p class="hint">This is general information, not legal advice. State rules can differ. The same section has a separate rule for ten or more people staying away together without notice. <a href="https://www.labour.gov.in/static/uploads/2025/06/c328da14bbb15fc4ad571dc33e7a4ab3.pdf" rel="noopener">Read the Code (Labour Ministry)</a></p>
+</section>
+<p class="private">What you type stays on your phone or computer. Nothing is sent or saved anywhere.</p>
+</main>
+<aside class="app">
+<p class="lede">StaffKart keeps the attendance and works out every salary from it.</p>
+<a class="btn light" href="index.html">See the app</a>
+</aside>
+<footer id="contact">
+<nav class="docs" aria-label="More pages">
+<a href="tools.html">Free tools</a>
+<a href="plans.html">Plans</a>
+<a href="privacy.html">Privacy Notice</a>
+<a href="privacy-hi.html" lang="hi">गोपनीयता सूचना</a>
+<a href="terms.html">Terms of Service</a>
+<a href="grievance.html">Help and complaints</a>
+</nav>
+<p class="small">StaffKart is run by Prafful Rastogi in India. <a href="mailto:gadgetzila02@gmail.com">gadgetzila02@gmail.com</a></p>
+</footer>
+<script src="sums.js"></script>
+<script src="tools.js"></script>
+</body>
+</html>

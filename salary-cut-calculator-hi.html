@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>तनख़्वाह कटौती कैलकुलेटर · StaffKart</title>
+<meta name="description" content="ग़ैरहाज़िर दिनों की तनख़्वाह कटौती निकालें, पूरे हिसाब और वेतन संहिता की हद के साथ।">
+<link rel="alternate" hreflang="en" href="https://staffkart.in/salary-cut-calculator.html">
+<link rel="alternate" hreflang="hi" href="https://staffkart.in/salary-cut-calculator-hi.html">
+<link rel="alternate" hreflang="x-default" href="https://staffkart.in/salary-cut-calculator.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="तनख़्वाह कटौती कैलकुलेटर · StaffKart">
+<meta property="og:description" content="ग़ैरहाज़िर दिनों की तनख़्वाह कटौती निकालें, पूरे हिसाब और वेतन संहिता की हद के साथ।">
+<meta property="og:url" content="https://staffkart.in/salary-cut-calculator-hi.html">
+<meta property="og:image" content="https://staffkart.in/img/share.jpg">
+<meta property="og:locale" content="hi_IN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2F55E4">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tools.css">
+<link rel="canonical" href="https://staffkart.in/salary-cut-calculator-hi.html">
+</head>
+<body>
+<header class="board">
+<nav aria-label="मुख्य">
+<details class="menu"><summary aria-label="मेनू"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></summary><div class="panel">
+<a href="index.html#day">कैसे चलता है</a>
+<a href="index.html#features">सुविधाएँ</a>
+<a href="plans.html">प्लान</a>
+<a href="tools-hi.html">मुफ़्त टूल</a>
+<a href="index.html#demo">डेमो बुक करें</a>
+<a href="#contact">संपर्क</a>
+<a href="privacy-hi.html">गोपनीयता</a>
+<a href="grievance.html">मदद</a>
+</div></details>
+<a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart होम" width="44" height="44"></a>
+<div class="langs" role="group" aria-label="भाषा"><a href="salary-cut-calculator.html" lang="en" hreflang="en">English</a><a href="salary-cut-calculator-hi.html" lang="hi" hreflang="hi" aria-current="true">हिंदी</a></div>
+</nav>
+<div class="say">
+<h1>तनख़्वाह कटौती कैलकुलेटर</h1>
+<p class="big">स्टाफ़ कुछ दिन नहीं आया? कितना काटना है और कितना देना है, एक-एक क़दम देखिए।</p>
+</div>
+</header>
+<main>
+<div class="tool" id="cut-tool">
+<form class="card" novalidate>
+<div class="field"><label for="salary">महीने की तनख़्वाह (₹)</label><input id="salary" inputmode="decimal" autocomplete="off" placeholder="जैसे 15,000" aria-describedby="salary-e"><p class="err" id="salary-e"></p></div>
+<div class="pair">
+<div class="field"><label for="month">महीना</label><select id="month" data-months></select></div>
+<div class="field"><label for="year">साल</label><select id="year" data-years></select></div>
+</div>
+<div class="pair">
+<div class="field"><label for="off">साप्ताहिक छुट्टी</label><select id="off" data-off></select></div>
+<div class="field"><label for="working">महीने में काम के दिन</label><input id="working" inputmode="numeric" autocomplete="off" aria-describedby="working-h working-e"><p class="err" id="working-e"></p></div>
+</div>
+<p class="hint" id="working-h">दुकान किसी और दिन भी बंद रही हो, तो काम के दिन बदल दीजिए।</p>
+<div class="field"><label for="absent">कितने दिन नहीं आए</label><input id="absent" inputmode="decimal" autocomplete="off" placeholder="जैसे 2 या 1.5" aria-describedby="absent-e"><p class="err" id="absent-e"></p></div>
+<fieldset><legend>एक दिन कैसे गिनें?</legend><div class="choice">
+<label><input type="radio" name="method" value="30" checked><span>30 दिन</span></label>
+<label><input type="radio" name="method" value="month"><span>महीने के दिन</span></label>
+<label><input type="radio" name="method" value="working"><span>काम के दिन</span></label>
+</div></fieldset>
+</form>
+<div class="card result" aria-live="polite">
+<p class="net"><span>देने वाली तनख़्वाह</span><strong id="pay">–</strong></p>
+<div class="bar" aria-hidden="true"><i id="bar"></i></div>
+<p class="cutline">ग़ैरहाज़िरी की कटौती <b id="cut">–</b></p>
+<p class="warn" id="warn" hidden></p>
+<ol class="steps" id="steps"></ol>
+<p class="hint" id="wait">हिसाब देखने के लिए तनख़्वाह और ग़ैरहाज़िर दिन लिखिए।</p>
+</div>
+</div>
+<section class="note">
+<h2>ज़्यादा से ज़्यादा कितना काट सकते हैं</h2>
+<p>वेतन संहिता (Code on Wages), 2019 की धारा 20(2) के अनुसार, ग़ैरहाज़िरी की कटौती महीने के वेतन का उससे बड़ा हिस्सा नहीं हो सकती, जितना हिस्सा काम के ज़रूरी समय का छूटा है। जैसे 26 दिन काम करना था और 2 दिन नहीं आए, तो कटौती वेतन के 26 में से 2 हिस्से से ज़्यादा नहीं हो सकती।</p>
+<p class="hint">यह आम जानकारी है, क़ानूनी सलाह नहीं। राज्यों के नियम अलग हो सकते हैं। दस या ज़्यादा लोग मिलकर बिना बताए न आएँ, तो इसी धारा में उसका अलग नियम है। <a href="https://www.labour.gov.in/static/uploads/2025/06/c328da14bbb15fc4ad571dc33e7a4ab3.pdf" rel="noopener">संहिता पढ़ें (श्रम मंत्रालय)</a></p>
+</section>
+<p class="private">आप जो लिखते हैं वह आपके फ़ोन या कंप्यूटर में ही रहता है। कहीं भेजा या सेव नहीं किया जाता।</p>
+</main>
+<aside class="app">
+<p class="lede">StaffKart हाज़िरी रखता है और उसी से हर तनख़्वाह का हिसाब लगा देता है।</p>
+<a class="btn light" href="index.html">ऐप देखें</a>
+</aside>
+<footer id="contact">
+<nav class="docs" aria-label="और पेज">
+<a href="tools-hi.html">मुफ़्त टूल</a>
+<a href="plans.html">प्लान</a>
+<a href="privacy.html">Privacy Notice</a>
+<a href="privacy-hi.html" lang="hi">गोपनीयता सूचना</a>
+<a href="terms.html">Terms of Service</a>
+<a href="grievance.html">मदद और शिकायत</a>
+</nav>
+<p class="small">StaffKart भारत में प्रफुल्ल रस्तोगी चलाते हैं। <a href="mailto:gadgetzila02@gmail.com">gadgetzila02@gmail.com</a></p>
+</footer>
+<script src="sums.js"></script>
+<script src="tools.js"></script>
+</body>
+</html>

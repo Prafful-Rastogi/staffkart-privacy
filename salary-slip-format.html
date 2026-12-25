@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salary slip format to fill and print · StaffKart</title>
+<meta name="description" content="Fill in a salary slip and print it or save it as a PDF.">
+<link rel="alternate" hreflang="en" href="https://staffkart.in/salary-slip-format.html">
+<link rel="alternate" hreflang="hi" href="https://staffkart.in/salary-slip-format-hi.html">
+<link rel="alternate" hreflang="x-default" href="https://staffkart.in/salary-slip-format.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Salary slip format to fill and print · StaffKart">
+<meta property="og:description" content="Fill in a salary slip and print it or save it as a PDF.">
+<meta property="og:url" content="https://staffkart.in/salary-slip-format.html">
+<meta property="og:image" content="https://staffkart.in/img/share.jpg">
+<meta property="og:locale" content="en_IN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2F55E4">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tools.css">
+<link rel="canonical" href="https://staffkart.in/salary-slip-format.html">
+</head>
+<body>
+<header class="board">
+<nav aria-label="Main">
+<details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></summary><div class="panel">
+<a href="index.html#day">How it works</a>
+<a href="index.html#features">Features</a>
+<a href="plans.html">Plans</a>
+<a href="tools.html">Free tools</a>
+<a href="index.html#demo">Book a demo</a>
+<a href="#contact">Contact</a>
+<a href="privacy.html">Privacy</a>
+<a href="grievance.html">Help</a>
+</div></details>
+<a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart home" width="44" height="44"></a>
+<div class="langs" role="group" aria-label="Language"><a href="salary-slip-format.html" lang="en" hreflang="en" aria-current="true">English</a><a href="salary-slip-format-hi.html" lang="hi" hreflang="hi">हिंदी</a></div>
+</nav>
+<div class="say">
+<h1>Salary slip format</h1>
+<p class="big">Fill in the month’s pay, then print the slip or save it as a PDF.</p>
+</div>
+</header>
+<main>
+<div class="tool" id="slip-tool">
+<form class="card" novalidate>
+<div class="field"><label for="shop">Shop name and address</label><input id="shop" autocomplete="off" maxlength="120" data-out="o-shop"></div>
+<div class="pair">
+<div class="field"><label for="who">Employee name</label><input id="who" autocomplete="off" maxlength="80" data-out="o-who"></div>
+<div class="field"><label for="job">Work</label><input id="job" autocomplete="off" maxlength="60" data-out="o-job"></div>
+</div>
+<div class="pair">
+<div class="field"><label for="month">Month</label><select id="month" data-months></select></div>
+<div class="field"><label for="year">Year</label><select id="year" data-years></select></div>
+</div>
+<div class="pair">
+<div class="field"><label for="paid">Days paid for</label><input id="paid" inputmode="decimal" autocomplete="off" maxlength="6" data-out="o-paid"></div>
+<div class="field"><label for="mode">Paid by</label><select id="mode" data-out="o-mode"><option>Cash</option><option>UPI</option><option>Bank transfer</option><option>Cheque</option></select></div>
+</div>
+<fieldset><legend>Money earned (₹)</legend><div class="pair">
+<div class="field"><label for="e1">Salary</label><input id="e1" inputmode="decimal" autocomplete="off" data-money="earn" aria-describedby="e1-e"><p class="err" id="e1-e"></p></div>
+<div class="field"><label for="e2">Allowances</label><input id="e2" inputmode="decimal" autocomplete="off" data-money="earn" aria-describedby="e2-e"><p class="err" id="e2-e"></p></div>
+<div class="field"><label for="e3">Overtime</label><input id="e3" inputmode="decimal" autocomplete="off" data-money="earn" aria-describedby="e3-e"><p class="err" id="e3-e"></p></div>
+<div class="field"><label for="e4">Bonus or reward</label><input id="e4" inputmode="decimal" autocomplete="off" data-money="earn" aria-describedby="e4-e"><p class="err" id="e4-e"></p></div>
+</div></fieldset>
+<fieldset><legend>Money cut (₹)</legend><div class="pair">
+<div class="field"><label for="d1">Absence</label><input id="d1" inputmode="decimal" autocomplete="off" data-money="cut" aria-describedby="d1-e"><p class="err" id="d1-e"></p></div>
+<div class="field"><label for="d2">Advance taken back</label><input id="d2" inputmode="decimal" autocomplete="off" data-money="cut" aria-describedby="d2-e"><p class="err" id="d2-e"></p></div>
+<div class="field"><label for="d3">PF / ESI</label><input id="d3" inputmode="decimal" autocomplete="off" data-money="cut" aria-describedby="d3-e"><p class="err" id="d3-e"></p></div>
+<div class="field"><label for="d4">Other</label><input id="d4" inputmode="decimal" autocomplete="off" data-money="cut" aria-describedby="d4-e"><p class="err" id="d4-e"></p></div>
+</div></fieldset>
+<div class="acts"><button class="btn blue" type="button" id="print">Print or save as PDF</button></div>
+<p class="hint">In the print window, choose “Save as PDF” to keep a copy.</p>
+</form>
+<div class="side">
+<p class="warn" id="warn" role="status" hidden></p>
+<article class="paper slip" aria-label="Preview of the slip">
+<header><h2 data-empty="Your shop" id="o-shop"></h2><p>Salary slip · <span id="o-month"></span></p></header>
+<dl class="who">
+<div><dt>Name</dt><dd id="o-who"></dd></div>
+<div><dt>Work</dt><dd id="o-job"></dd></div>
+<div><dt>Days paid for</dt><dd id="o-paid"></dd></div>
+<div><dt>Paid by</dt><dd id="o-mode"></dd></div>
+</dl>
+<table><caption>Earned</caption><tbody id="o-earn"></tbody><tfoot><tr><th scope="row">Total earned</th><td id="o-earned"></td></tr></tfoot></table>
+<table><caption>Cut</caption><tbody id="o-cut"></tbody><tfoot><tr><th scope="row">Total cut</th><td id="o-deducted"></td></tr></tfoot></table>
+<p class="net"><span>Paid in hand</span><strong id="o-net"></strong></p>
+<p class="signs"><span>Employer’s signature</span><span>Employee’s signature</span></p>
+</article>
+</div>
+</div>
+<section class="note">
+<h2>What a slip should carry</h2>
+<p>Section 50(3) of the Code on Wages, 2019 says every employer shall issue wage slips, in the form the government’s rules set. Check the form your state uses. (Those who employ not more than five people for farm or home work are left out.)</p>
+<p>A clear slip shows the shop, the person, the month, the days paid for, each amount earned, each amount cut, what was paid in hand and how.</p>
+<p>Section 18(3) says all the cuts in one wage period may not be more than half the wages.</p>
+<p class="hint">General information, not legal advice. State rules can differ. <a href="https://www.labour.gov.in/static/uploads/2025/06/c328da14bbb15fc4ad571dc33e7a4ab3.pdf" rel="noopener">Read the Code (Labour Ministry)</a></p>
+</section>
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+<p class="private">What you type stays on your phone or computer. Nothing is sent or saved anywhere.</p>
+</main>
+<aside class="app">
+<p class="lede">StaffKart keeps the attendance and works out every salary from it.</p>
+<a class="btn light" href="index.html">See the app</a>
+</aside>
+<footer id="contact">
+<nav class="docs" aria-label="More pages">
+<a href="tools.html">Free tools</a>
+<a href="plans.html">Plans</a>
+<a href="privacy.html">Privacy Notice</a>
+<a href="privacy-hi.html" lang="hi">गोपनीयता सूचना</a>
+<a href="terms.html">Terms of Service</a>
+<a href="grievance.html">Help and complaints</a>
+</nav>
+<p class="small">StaffKart is run by Prafful Rastogi in India. <a href="mailto:gadgetzila02@gmail.com">gadgetzila02@gmail.com</a></p>
+</footer>
+<script src="sums.js"></script>
+<script src="tools.js"></script>
+</body>
+</html>

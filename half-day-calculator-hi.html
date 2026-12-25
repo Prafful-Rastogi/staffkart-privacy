@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>हाफ़ डे कैलकुलेटर · StaffKart</title>
+<meta name="description" content="दुकान के खुलने और बंद होने के समय से हाफ़ डे का समय निकालें, रात की शिफ़्ट भी।">
+<link rel="alternate" hreflang="en" href="https://staffkart.in/half-day-calculator.html">
+<link rel="alternate" hreflang="hi" href="https://staffkart.in/half-day-calculator-hi.html">
+<link rel="alternate" hreflang="x-default" href="https://staffkart.in/half-day-calculator.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="हाफ़ डे कैलकुलेटर · StaffKart">
+<meta property="og:description" content="दुकान के खुलने और बंद होने के समय से हाफ़ डे का समय निकालें, रात की शिफ़्ट भी।">
+<meta property="og:url" content="https://staffkart.in/half-day-calculator-hi.html">
+<meta property="og:image" content="https://staffkart.in/img/share.jpg">
+<meta property="og:locale" content="hi_IN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2F55E4">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tools.css">
+<link rel="canonical" href="https://staffkart.in/half-day-calculator-hi.html">
+</head>
+<body>
+<header class="board">
+<nav aria-label="मुख्य">
+<details class="menu"><summary aria-label="मेनू"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></summary><div class="panel">
+<a href="index.html#day">कैसे चलता है</a>
+<a href="index.html#features">सुविधाएँ</a>
+<a href="plans.html">प्लान</a>
+<a href="tools-hi.html">मुफ़्त टूल</a>
+<a href="index.html#demo">डेमो बुक करें</a>
+<a href="#contact">संपर्क</a>
+<a href="privacy-hi.html">गोपनीयता</a>
+<a href="grievance.html">मदद</a>
+</div></details>
+<a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart होम" width="44" height="44"></a>
+<div class="langs" role="group" aria-label="भाषा"><a href="half-day-calculator.html" lang="en" hreflang="en">English</a><a href="half-day-calculator-hi.html" lang="hi" hreflang="hi" aria-current="true">हिंदी</a></div>
+</nav>
+<div class="say">
+<h1>हाफ़ डे कैलकुलेटर</h1>
+<p class="big">हाफ़ डे का समय काम के घंटों के ठीक बीच में होता है।</p>
+</div>
+</header>
+<main>
+<div class="tool" id="half-tool">
+<form class="card" novalidate>
+<div class="pair">
+<div class="field"><label for="start">शिफ़्ट शुरू</label><input id="start" type="time" value="10:00" required aria-describedby="start-e"><p class="err" id="start-e"></p></div>
+<div class="field"><label for="end">शिफ़्ट ख़त्म</label><input id="end" type="time" value="20:00" required aria-describedby="end-e"><p class="err" id="end-e"></p></div>
+</div>
+<p class="hint">दुकान खुलने और बंद होने का समय डालिए। आधी रात के बाद बंद होती है? शाम 6 से रात 2 भी चलेगा।</p>
+</form>
+<div class="card result" aria-live="polite">
+<div class="dial">
+<svg viewBox="0 0 200 200" aria-hidden="true"><circle class="track" cx="100" cy="100" r="86" pathLength="100"/><circle class="one" cx="100" cy="100" r="86" pathLength="100"/><circle class="two" cx="100" cy="100" r="86" pathLength="100"/><circle class="dot" cx="100" cy="14" r="9"/></svg>
+<div><span>हाफ़ डे का समय</span><strong id="mid">–</strong></div>
+</div>
+<dl class="halves">
+<div><dt>पहला आधा</dt><dd id="one">–</dd></div>
+<div><dt>दूसरा आधा</dt><dd id="two">–</dd></div>
+<div><dt>पूरा दिन</dt><dd id="all">–</dd></div>
+</dl>
+</div>
+</div>
+<section class="note">
+<h2>हिसाब कैसे लगता है</h2>
+<p>शुरू से ख़त्म होने तक के घंटे गिनिए और आधे कर दीजिए। सुबह 10 से रात 8 बजे तक 10 घंटे हुए, तो हर आधा 5 घंटे का और हाफ़ डे का समय दोपहर 3:00 बजे। बीच का आराम भी इन्हीं घंटों में गिना जाता है।</p>
+</section>
+<p class="private">आप जो लिखते हैं वह आपके फ़ोन या कंप्यूटर में ही रहता है। कहीं भेजा या सेव नहीं किया जाता।</p>
+</main>
+<aside class="app">
+<p class="lede">StaffKart हाज़िरी रखता है और उसी से हर तनख़्वाह का हिसाब लगा देता है।</p>
+<a class="btn light" href="index.html">ऐप देखें</a>
+</aside>
+<footer id="contact">
+<nav class="docs" aria-label="और पेज">
+<a href="tools-hi.html">मुफ़्त टूल</a>
+<a href="plans.html">प्लान</a>
+<a href="privacy.html">Privacy Notice</a>
+<a href="privacy-hi.html" lang="hi">गोपनीयता सूचना</a>
+<a href="terms.html">Terms of Service</a>
+<a href="grievance.html">मदद और शिकायत</a>
+</nav>
+<p class="small">StaffKart भारत में प्रफुल्ल रस्तोगी चलाते हैं। <a href="mailto:gadgetzila02@gmail.com">gadgetzila02@gmail.com</a></p>
+</footer>
+<script src="sums.js"></script>
+<script src="tools.js"></script>
+</body>
+</html>

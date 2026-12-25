@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monthly attendance sheet to print or open in Excel · StaffKart</title>
+<meta name="description" content="Make a month’s attendance sheet with your staff’s names. Print it or download it for Excel.">
+<link rel="alternate" hreflang="en" href="https://staffkart.in/attendance-sheet.html">
+<link rel="alternate" hreflang="hi" href="https://staffkart.in/attendance-sheet-hi.html">
+<link rel="alternate" hreflang="x-default" href="https://staffkart.in/attendance-sheet.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Monthly attendance sheet to print or open in Excel · StaffKart">
+<meta property="og:description" content="Make a month’s attendance sheet with your staff’s names. Print it or download it for Excel.">
+<meta property="og:url" content="https://staffkart.in/attendance-sheet.html">
+<meta property="og:image" content="https://staffkart.in/img/share.jpg">
+<meta property="og:locale" content="en_IN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2F55E4">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tools.css">
+<link rel="canonical" href="https://staffkart.in/attendance-sheet.html">
+</head>
+<body>
+<header class="board">
+<nav aria-label="Main">
+<details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></summary><div class="panel">
+<a href="index.html#day">How it works</a>
+<a href="index.html#features">Features</a>
+<a href="plans.html">Plans</a>
+<a href="tools.html">Free tools</a>
+<a href="index.html#demo">Book a demo</a>
+<a href="#contact">Contact</a>
+<a href="privacy.html">Privacy</a>
+<a href="grievance.html">Help</a>
+</div></details>
+<a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart home" width="44" height="44"></a>
+<div class="langs" role="group" aria-label="Language"><a href="attendance-sheet.html" lang="en" hreflang="en" aria-current="true">English</a><a href="attendance-sheet-hi.html" lang="hi" hreflang="hi">हिंदी</a></div>
+</nav>
+<div class="say">
+<h1>Attendance sheet</h1>
+<p class="big">Put in your staff’s names. Get the month’s register, ready to print or open in Excel.</p>
+</div>
+</header>
+<main>
+<div class="tool wide" id="sheet-tool">
+<form class="card" novalidate>
+<div class="field"><label for="shop">Shop name</label><input id="shop" autocomplete="off" maxlength="80"></div>
+<div class="pair">
+<div class="field"><label for="month">Month</label><select id="month" data-months></select></div>
+<div class="field"><label for="year">Year</label><select id="year" data-years></select></div>
+</div>
+<div class="field"><label for="off">Weekly off</label><select id="off" data-off></select></div>
+<div class="field"><label for="staff">Staff names, one on each line</label><textarea id="staff" rows="6" aria-describedby="staff-e"></textarea><p class="err" id="staff-e"></p></div>
+<div class="acts"><button class="btn blue" type="button" id="print">Print</button><button class="btn" type="button" id="csv">Download for Excel</button></div>
+<p class="hint">Print on A4, sideways. Mark P for present, A for absent, H for half day.</p>
+</form>
+<div class="paper sheet" tabindex="0" role="region" aria-label="Preview of the sheet">
+<h2 id="s-title"></h2>
+<table id="s-table"></table>
+</div>
+</div>
+<style>@page { size: A4 landscape; margin: 8mm; }</style>
+<p class="private">What you type stays on your phone or computer. Nothing is sent or saved anywhere.</p>
+</main>
+<aside class="app">
+<p class="lede">StaffKart keeps the attendance and works out every salary from it.</p>
+<a class="btn light" href="index.html">See the app</a>
+</aside>
+<footer id="contact">
+<nav class="docs" aria-label="More pages">
+<a href="tools.html">Free tools</a>
+<a href="plans.html">Plans</a>
+<a href="privacy.html">Privacy Notice</a>
+<a href="privacy-hi.html" lang="hi">गोपनीयता सूचना</a>
+<a href="terms.html">Terms of Service</a>
+<a href="grievance.html">Help and complaints</a>
+</nav>
+<p class="small">StaffKart is run by Prafful Rastogi in India. <a href="mailto:gadgetzila02@gmail.com">gadgetzila02@gmail.com</a></p>
+</footer>
+<script src="sums.js"></script>
+<script src="tools.js"></script>
+</body>
+</html>
