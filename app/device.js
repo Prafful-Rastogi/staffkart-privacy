@@ -31,31 +31,36 @@ window.Device = (function () {
   // gets better over the next seconds. So keep listening: stop at the first location that is `enough`,
   // or a while after the first one that is precise, with the most accurate so far. Until the GPS answers,
   // which can take over half a minute, a phone only knows its cell tower (some 200 m): that is no answer yet.
-  // other(), asked meanwhile, may find another way to tell where they are: { found: … } then.
+  // Nor is one just outside the shop, for which enough() says 'near': it may come from the networks around,
+  // sound precise and be 80 m off.
+  // other(), asked meanwhile, may find another way to tell where they are: { found: … } then. Once asked, it is waited for.
   var PATIENT_MS = 45000, SETTLE_MS = 12000, PRECISE_M = 50;
   function bestFix(watch, enough, other) {
     return new Promise(function (resolve, reject) {
-      var best = null, why = 'timeout', over = false, stop = null, timer, settling = false, found = null, settle = window.__EMULATOR__ ? 1500 : SETTLE_MS;
+      var best = null, why = 'timeout', over = false, stop = null, timer, settling = false, found = null, looking = false, late = false, settle = window.__EMULATOR__ ? 1500 : SETTLE_MS;
       function end() {
         if (over) return;
         over = true; clearTimeout(timer); clearTimeout(asking); if (stop) stop();
         if (found || best) resolve(found ? { found: found } : best); else reject(locErr(why));
       }
-      timer = setTimeout(end, PATIENT_MS);
+      function timeUp() { if (looking) late = true; else end(); }
+      timer = setTimeout(timeUp, PATIENT_MS);
       var asking = other && setTimeout(function () {
-        other().then(function (x) { if (x) { found = x; end(); } }, function (e) { why = (e && e.code) || why; end(); });
+        looking = true;
+        other().then(function (x) { looking = false; if (x) found = x; if (x || late) end(); }, function (e) { why = (e && e.code) || why; end(); });
       }, settle + 500);
       stop = watch(function (p) {
         if (over) return;
         var fix = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy == null ? 999 : p.coords.accuracy, at: p.timestamp };
-        if (!settling && fix.acc <= PRECISE_M) { settling = true; clearTimeout(timer); timer = setTimeout(end, settle); }
-        if (enough(fix)) { best = fix; end(); } else if (!best || fix.acc < best.acc) best = fix;
+        var ok = enough(fix);
+        if (!settling && ok !== 'near' && fix.acc <= PRECISE_M) { settling = true; clearTimeout(timer); timer = setTimeout(timeUp, settle); }
+        if (ok && ok !== 'near') { best = fix; end(); } else if (!best || fix.acc < best.acc) best = fix;
       }, function (code) { why = code; if (code === 'denied' || (code === 'off' && !best)) end(); }); // lost again for a moment: the next one may be better
       if (over && stop) stop();
     });
   }
 
-  // enough(pos): is this location good enough to stop at? Without it, any within 10 m is. other: see bestFix
+  // enough(pos): is this location good enough to stop at? true, false or 'near'. Without it, any within 10 m is. other: see bestFix
   async function getPosition(enough, other) {
     enough = enough || function (p) { return p.acc <= 10; };
     var geo = plugin('Geolocation');
@@ -108,15 +113,19 @@ window.Device = (function () {
   // ---------- the shop's own Wi-Fi ----------
   // Every router sends out an id of its own, which a phone nearby hears without being connected. Weaker than
   // this, the phone may be next door: raise it (towards -50) if people check in from outside, lower it for a big shop.
-  var WIFI_MIN_DBM = -70;
+  var WIFI_MIN_DBM = -70, noWifi = false;
   // The routers close by, strongest first: [{ id, name, dbm }]; null when this phone cannot tell
   async function wifiNear() {
     var p = plugin('ShopWifi');
     if (!p) return null;
-    var r = await p.scan();
+    // The plugin answers within 8 s. A phone that never does has heard nothing: no one waits for it
+    var r = await Promise.race([p.scan(), new Promise(function (ok) { setTimeout(ok, 12000, {}); })]);
+    noWifi = r.on === false;
     return (r.list || []).filter(function (x) { return x.dbm >= WIFI_MIN_DBM; }).sort(function (a, b) { return b.dbm - a.dbm; });
   }
   function hasWifi() { return !!plugin('ShopWifi'); }
+  // At the last look the phone's Wi-Fi was off, so it could hear no router
+  function wifiOff() { return noWifi; }
   // Next to the router of one of these stores? { store, id } or null
   async function shopWifi(stores) {
     var mine = stores.filter(function (s) { return s.wifi && s.wifi.length; });
@@ -134,7 +143,6 @@ window.Device = (function () {
   // The phone says how far off its location may be (acc): that much is allowed for, up to 50 m.
   // The security rules allow the same.
   var MAX_ACCURACY_M = 150, TOLERANCE_M = 50;
-  var ASK = ' If you are inside the shop, try again: after 3 tries you can send your employer a photo.';
   function checkPremises(pos, stores) {
     var best = null;
     stores.forEach(function (s) {
@@ -144,11 +152,11 @@ window.Device = (function () {
     if (!best) return { ok: false, reason: 'No store is set up for you yet. Ask the owner to add the shop location.' };
     if (pos.acc > MAX_ACCURACY_M) {
       return { ok: false, store: best.store, dist: best.dist,
-        reason: 'Your phone only knows where you are to within ' + fmtM(pos.acc) + '. Turn on Wi-Fi (you need not connect), step near a door or window and try again.' + ASK };
+        reason: 'Your phone only knows where you are to within ' + fmtM(pos.acc) + '. Turn on Wi-Fi (you need not connect), step near a door or window and try again.' };
     }
     if (best.dist > best.store.radius + Math.min(pos.acc, TOLERANCE_M)) {
-      return { ok: false, store: best.store, dist: best.dist,
-        reason: 'Not in office premises. You are ' + fmtM(best.dist) + ' from ' + best.store.name + ' (must be within ' + fmtM(best.store.radius) + ').' + ASK };
+      return { ok: false, near: best.dist <= best.store.radius + MAX_ACCURACY_M, store: best.store, dist: best.dist,
+        reason: 'Not in office premises. You are ' + fmtM(best.dist) + ' from ' + best.store.name + ' (must be within ' + fmtM(best.store.radius) + ').' };
     }
     return { ok: true, store: best.store, dist: best.dist };
   }
@@ -389,7 +397,7 @@ window.Device = (function () {
   function canPunch() { return native() || (!!window.__EMULATOR__ && !window.__TEST_WEB__); }
 
   return {
-    canPunch: canPunch, native: native, platform: platform, distanceM: distanceM, getPosition: getPosition, roughPosition: roughPosition, shopWifi: shopWifi, wifiNear: wifiNear, hasWifi: hasWifi, checkPremises: checkPremises,
+    canPunch: canPunch, native: native, platform: platform, distanceM: distanceM, getPosition: getPosition, roughPosition: roughPosition, shopWifi: shopWifi, wifiNear: wifiNear, hasWifi: hasWifi, wifiOff: wifiOff, checkPremises: checkPremises,
     fmtM: fmtM, MAX_ACCURACY_M: MAX_ACCURACY_M, capturePhoto: capturePhoto, alertBuzz: alertBuzz, joy: joy, openSound: openSound, soundOn: soundOn, setSound: setSound,
     reminderState: reminderState, allowExact: allowExact, setReminders: setReminders, notify: notify, onReminderTap: onReminderTap,
     registerPush: registerPush, unregisterPush: unregisterPush, checkUpdate: checkUpdate, pushIssue: function () { return pushIssue; }

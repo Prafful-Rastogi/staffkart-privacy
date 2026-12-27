@@ -1057,11 +1057,12 @@ window.Biz = (function () {
     if (p.storeId) ask.storeId = p.storeId;
     if (p.acc != null) { ask.acc = Math.round(p.acc); ask.dist = Math.round(p.dist); }
     if (which === 'out') Object.assign(ask, myShift(), leftOf(p));
-    var b = F.writeBatch(db());
-    b.set(d(B() + '/selfies/' + photoId), { empId: empId, staffUid: uid, date: date, which: kind, data: p.photo, at: F.serverTimestamp() });
-    if (which === 'in') b.set(attRef, { empId: empId, staffUid: uid, date: date, askIn: ask, wait: true }, { merge: true });
-    else b.update(attRef, { askOut: ask, wait: true });
-    return b.commit();
+    // a transaction, as in punch(): without internet it says so, where a batch would wait for ever
+    await F.runTransaction(db(), async function (tx) {
+      tx.set(d(B() + '/selfies/' + photoId), { empId: empId, staffUid: uid, date: date, which: kind, data: p.photo, at: F.serverTimestamp() });
+      if (which === 'in') tx.set(attRef, { empId: empId, staffUid: uid, date: date, askIn: ask, wait: true }, { merge: true });
+      else tx.update(attRef, { askOut: ask, wait: true });
+    });
   }
   // A wrong photo can be taken again just after the check-in or check-out (the rules set the limit)
   function retakePhoto(which, photo) { return F.updateDoc(d(B() + '/selfies/' + ctx.empId + '_' + today() + '_' + which), { data: photo }); }

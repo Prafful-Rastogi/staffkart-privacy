@@ -672,7 +672,7 @@ window.Staff = (function () {
       if (!att.checkOut) say += '<div class="day-chip" id="stWeb">' + (att.checkIn || askedIn ? 'Check out from the StaffKart app on your phone.' : 'Check in from the StaffKart app on your phone.') + '</div>';
       return { cls: cls, html: top + '<div class="say">' + say + '</div>' };
     }
-    return { cls: cls, html: top + '<div class="say">' + say + '</div><div class="acts"><div class="err" id="stErr" role="alert">' + esc(punchNote()) + '</div>' + acts + '</div>' };
+    return { cls: cls, html: top + '<div class="say">' + say + '</div><div class="acts"><div class="err" id="stErr" role="alert">' + noteHtml() + '</div>' + acts + '</div>' };
   }
   function worked() { return esc(U.fmtMins(Math.max(0, Date.now() - Biz.ms(Biz.cache.myToday.checkIn.at)) / 60000)); }
 
@@ -698,7 +698,7 @@ window.Staff = (function () {
   async function retake(which) {
     if (punching) return;
     punching = true;
-    var note = function (m) { lastPunchMsg = { text: m, at: Date.now() }; if ($('#stErr')) $('#stErr').textContent = m; };
+    var note = punchSay;
     try {
       var photo = await Device.capturePhoto('Take the photo again');
       await Biz.retakePhoto(which, photo);
@@ -925,7 +925,9 @@ window.Staff = (function () {
   var punching = false;
   // The last check-in problem stays on screen for 2 minutes, even if the screen refreshes
   var lastPunchMsg = { text: '', at: 0 };
-  function punchNote() { return lastPunchMsg.text && Date.now() - lastPunchMsg.at < 120000 ? lastPunchMsg.text : ''; }
+  function noteHtml() { return !lastPunchMsg.text || Date.now() - lastPunchMsg.at > 120000 ? '' : [].concat(lastPunchMsg.text).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join(' '); }
+  // m: what to say, or a list of sentences
+  function punchSay(m) { lastPunchMsg = { text: m || '', at: Date.now() }; if ($('#stErr')) $('#stErr').innerHTML = noteHtml(); }
   function punchErr(e, which) {
     var code = String((e && (e.code || e.message)) || '');
     if (/permission-denied|insufficient/i.test(code)) {
@@ -1008,7 +1010,7 @@ window.Staff = (function () {
       U.toast('Photo sent to your employer');
       if (A().state.route === 'staffHome') renderHome();
     } catch (e) {
-      if (!(e && e.message === 'cancelled')) { lastPunchMsg = { text: punchErr(e, which), at: Date.now() }; if ($('#stErr')) $('#stErr').textContent = lastPunchMsg.text; }
+      if (!(e && e.message === 'cancelled')) punchSay(punchErr(e, which));
     } finally { punching = false; if (btn && btn.isConnected) U.busy(btn, false); }
   }
   // What the button says meanwhile; Home puts it back when it is drawn again in between
@@ -1016,10 +1018,11 @@ window.Staff = (function () {
   function say(which, label) {
     saying = label ? { which: which, label: label } : null;
     U.busy($(which === 'in' ? '#stIn' : '#stOut'), !!label, label);
+    if ($('#stAsk')) $('#stAsk').disabled = !!label; // it would do nothing while a try is running
   }
   async function punch(which) {
     if (punching) return;
-    var err = function (m) { lastPunchMsg = { text: m || '', at: Date.now() }; var box = $('#stErr'); if (box) box.textContent = m || ''; };
+    var err = punchSay;
     err('');
     punching = true;
     try {
@@ -1033,7 +1036,7 @@ window.Staff = (function () {
       var pos = null, chk = { ok: false }, lost = null, wifi = null, looked = false, began = Date.now();
       try {
         // Slow to find them: the shop's Wi-Fi may tell sooner than the GPS does
-        pos = await Device.getPosition(function (p) { return Device.checkPremises(p, stores).ok; }, function () {
+        pos = await Device.getPosition(function (p) { var c = Device.checkPremises(p, stores); return c.ok || (c.near && 'near'); }, function () {
           looked = true; say(which, 'Still looking. Stand near a door or window…');
           return Device.shopWifi(stores);
         });
@@ -1047,8 +1050,15 @@ window.Staff = (function () {
       }
       if (!chk.ok) {
         var n = countTry(which, lost ? { why: 'none' } : { why: pos.acc > 150 ? 'weak' : 'away', acc: pos.acc, dist: chk.dist, storeId: chk.store && chk.store.id }, began);
-        err(lost ? lost.message : chk.reason);
-        if (n >= TRIES && A().state.route === 'staffHome') renderHome(); // now with the button to send a photo
+        var no = [lost ? lost.message : chk.reason], turned = (Biz.cache.myToday || {})[which === 'in' ? 'askIn' : 'askOut'];
+        if (Device.wifiOff() && stores.some(function (s) { return s.wifi && s.wifi.length; })) no.push('Your phone’s Wi-Fi is off. Turn it on (you need not connect), so that the app can find the shop’s Wi-Fi.');
+        err(no.concat(turned ? 'If you are inside the shop, ask your employer to mark today for you.'
+          : n < TRIES ? 'If you are inside the shop, try again: after 3 tries you can send your employer a photo.'
+            : 'If you are inside the shop, tap “Send a photo to your employer” below.'));
+        if (n >= TRIES && A().state.route === 'staffHome') { // now with the button to send a photo, which a small phone has below the screen
+          renderHome();
+          if ($('#stAsk')) $('#stAsk').scrollIntoView({ block: 'center' });
+        }
         return;
       }
       say(which, 'Opening camera…');

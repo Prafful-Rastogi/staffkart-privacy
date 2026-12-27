@@ -63,8 +63,8 @@ I18N.add({
   'Time spent reading it': 'पढ़ने में लगा समय', '# min # sec': '# मिनट # सेकंड',
   'Change': 'बदलें',
   'Updates live. Tap a person to see their calendar and photos. Tap Change to set today yourself: your choice always counts, even if they check in or out later.': 'यह अपने-आप अपडेट होता है। कैलेंडर और फ़ोटो देखने के लिए नाम पर टैप करें। आज का दिन खुद तय करने के लिए “बदलें” दबाएँ: आपका फ़ैसला ही माना जाएगा, चाहे वे बाद में चेक-इन या चेक-आउट करें।',
-  'Your phone only knows where you are to within # m. Turn on Wi-Fi (you need not connect), step near a door or window and try again. If you are inside the shop, try again: after # tries you can send your employer a photo.': 'आपके फ़ोन को आपकी जगह का सिर्फ़ मोटा अंदाज़ा है (# मीटर तक)। वाई-फ़ाई चालू करें (कनेक्ट करना ज़रूरी नहीं), दरवाज़े या खिड़की के पास जाकर फिर कोशिश करें। अगर आप दुकान के अंदर हैं, तो फिर कोशिश करें: # कोशिशों के बाद आप अपने मालिक को फ़ोटो भेज सकते हैं।',
-  'Your phone only knows where you are to within # km. Turn on Wi-Fi (you need not connect), step near a door or window and try again. If you are inside the shop, try again: after # tries you can send your employer a photo.': 'आपके फ़ोन को आपकी जगह का सिर्फ़ मोटा अंदाज़ा है (# किमी तक)। वाई-फ़ाई चालू करें (कनेक्ट करना ज़रूरी नहीं), दरवाज़े या खिड़की के पास जाकर फिर कोशिश करें। अगर आप दुकान के अंदर हैं, तो फिर कोशिश करें: # कोशिशों के बाद आप अपने मालिक को फ़ोटो भेज सकते हैं।',
+  'Your phone only knows where you are to within # m. Turn on Wi-Fi (you need not connect), step near a door or window and try again.': 'आपके फ़ोन को आपकी जगह का सिर्फ़ मोटा अंदाज़ा है (# मीटर तक)। वाई-फ़ाई चालू करें (कनेक्ट करना ज़रूरी नहीं), दरवाज़े या खिड़की के पास जाकर फिर कोशिश करें।',
+  'Your phone only knows where you are to within # km. Turn on Wi-Fi (you need not connect), step near a door or window and try again.': 'आपके फ़ोन को आपकी जगह का सिर्फ़ मोटा अंदाज़ा है (# किमी तक)। वाई-फ़ाई चालू करें (कनेक्ट करना ज़रूरी नहीं), दरवाज़े या खिड़की के पास जाकर फिर कोशिश करें।',
   'Still looking. Stand near a door or window…': 'अभी ढूँढ रहे हैं। दरवाज़े या खिड़की के पास खड़े रहें…',
 
   // ---------- first screens: sign in ----------
@@ -783,8 +783,8 @@ I18N.add({
   'Be inside {a} or {b} or {c}. You will take a live photo.': '{a}, {b} या {c} के अंदर रहें। आप एक लाइव फ़ोटो लेंगे।', 'Be inside {a} or {b}. You will take a live photo.': '{a} या {b} के अंदर रहें। आप एक लाइव फ़ोटो लेंगे।',
   'Be inside {s}. You will take a live photo.': '{s} के अंदर रहें। आप एक लाइव फ़ोटो लेंगे।',
   'when you tap Check in or Check out, to confirm you are at the store, and asks you to take a photo. If the location is weak, it looks for the shop’s Wi-Fi nearby. Both are sent to {b} with the time.': 'जब आप चेक-इन या चेक-आउट दबाते हैं, यह पक्का करने के लिए कि आप स्टोर पर हैं, और आपसे एक फ़ोटो लेने को कहता है। लोकेशन कमज़ोर हो तो यह पास में दुकान का वाई-फ़ाई ढूँढता है। दोनों समय के साथ {b} को भेजे जाते हैं।',
-  'Not in office premises. You are # km from {s} (must be within # m). If you are inside the shop, try again: after 3 tries you can send your employer a photo.': 'आप दुकान में नहीं हैं। आप {s} से # किमी दूर हैं (# मीटर के अंदर होना चाहिए)। अगर आप दुकान के अंदर हैं, तो फिर कोशिश करें: 3 कोशिशों के बाद आप अपने मालिक को फ़ोटो भेज सकते हैं।',
-  'Not in office premises. You are # m from {s} (must be within # m). If you are inside the shop, try again: after 3 tries you can send your employer a photo.': 'आप दुकान में नहीं हैं। आप {s} से # मीटर दूर हैं (# मीटर के अंदर होना चाहिए)। अगर आप दुकान के अंदर हैं, तो फिर कोशिश करें: 3 कोशिशों के बाद आप अपने मालिक को फ़ोटो भेज सकते हैं।',
+  'Not in office premises. You are # km from {s} (must be within # m).': 'आप दुकान में नहीं हैं। आप {s} से # किमी दूर हैं (# मीटर के अंदर होना चाहिए)।',
+  'Not in office premises. You are # m from {s} (must be within # m).': 'आप दुकान में नहीं हैं। आप {s} से # मीटर दूर हैं (# मीटर के अंदर होना चाहिए)।',
   'Check in · {s}': 'चेक-इन · {s}', 'Check out · {s}': 'चेक-आउट · {s}', 'Checked in at #:# {a}': '#:# {a} पर चेक-इन किया', 'Check out when you leave (shift ends #:# {a}).': 'जाते समय चेक-आउट करें (शिफ़्ट #:# {a} पर खत्म होती है)।',
   'Hi {n}': 'नमस्ते {n}', 'On time. Apply before {d} for it to count as informed.': 'समय पर है। बताकर ली गई मानी जाए, इसके लिए {d} से पहले आवेदन करें।', 'Send to {b}': '{b} को भेजें',
   'Your leave for {d} · # day was approved': '{d} · # दिन की आपकी छुट्टी मंज़ूर हुई', 'Your leave for {d} · # days was approved': '{d} · # दिन की आपकी छुट्टी मंज़ूर हुई',
@@ -917,7 +917,6 @@ I18N.add({
   'Can I change my plan later?': 'क्या मैं बाद में प्लान बदल सकता/सकती हूँ?',
   'Yes. A bigger plan starts at once, and you pay only the difference. A smaller one starts when the plan you have now ends.': 'हाँ। बड़ा प्लान तुरंत शुरू होता है और आप सिर्फ़ बीच का अंतर देते हैं। छोटा प्लान, अभी का प्लान खत्म होने पर शुरू होता है।',
 
-  'You pay through your Google Play or App Store account. A monthly or yearly plan renews by itself until you cancel. Cancel any time in Google Play → Payments & subscriptions → Subscriptions (iPhone: Settings → your name → Subscriptions); the plan stays until the end of the time you paid for. See': 'भुगतान आपके Google Play या App Store खाते से होता है। महीने या साल वाला प्लान आपके रद्द करने तक अपने आप नवीनीकृत होता रहता है। कभी भी रद्द करें: Google Play → भुगतान और सदस्यताएँ → सदस्यताएँ (iPhone: सेटिंग्स → आपका नाम → सदस्यताएँ); जितने समय का भुगतान किया है, उसके अंत तक प्लान रहता है। देखें:',
   'Thank you! Your new plan is on.': 'धन्यवाद! आपका नया प्लान चालू है।', 'Your new plan starts when the one you have now ends.': 'अभी का प्लान खत्म होने पर आपका नया प्लान शुरू होगा।',
   'Payment is pending. Your plan starts as soon as it goes through.': 'भुगतान अभी पूरा नहीं हुआ है। पूरा होते ही आपका प्लान शुरू हो जाएगा।',
   'Your plan is back.': 'आपका प्लान वापस आ गया।', 'Could not check your plan. Please try again.': 'आपका प्लान देखा नहीं जा सका। फिर कोशिश करें।',
@@ -1059,6 +1058,10 @@ I18N.add({
   // ---------- check-in photos the owner decides on; check-in by the shop's Wi-Fi ----------
   'Show your face with the shop board or the inside of the shop behind you. The photo is taken now, it cannot be picked from the gallery.': 'अपना चेहरा दिखाएँ और पीछे दुकान का बोर्ड या दुकान के अंदर का हिस्सा दिखे। फ़ोटो अभी खींची जाती है, गैलरी से नहीं चुनी जा सकती।',
   'Looking for the shop’s Wi-Fi…': 'दुकान का वाई-फ़ाई ढूँढ रहे हैं…',
+  'If you are inside the shop, try again: after 3 tries you can send your employer a photo.': 'अगर आप दुकान के अंदर हैं, तो फिर कोशिश करें: 3 कोशिशों के बाद आप अपने मालिक को फ़ोटो भेज सकते हैं।',
+  'If you are inside the shop, tap “Send a photo to your employer” below.': 'अगर आप दुकान के अंदर हैं, तो नीचे “अपने मालिक को फ़ोटो भेजें” दबाएँ।',
+  'If you are inside the shop, ask your employer to mark today for you.': 'अगर आप दुकान के अंदर हैं, तो अपने मालिक से आज की हाज़िरी लगाने को कहें।',
+  'Your phone’s Wi-Fi is off. Turn it on (you need not connect), so that the app can find the shop’s Wi-Fi.': 'आपके फ़ोन का वाई-फ़ाई बंद है। उसे चालू करें (कनेक्ट करना ज़रूरी नहीं), ताकि ऐप दुकान का वाई-फ़ाई ढूँढ सके।',
   'Send a photo to your employer': 'अपने मालिक को फ़ोटो भेजें',
   'The app could not confirm where you are. Take a photo with the shop behind you: your employer decides if it counts.': 'ऐप पक्का नहीं कर पाया कि आप कहाँ हैं। ऐसी फ़ोटो लें जिसमें पीछे दुकान दिखे: यह गिनी जाएगी या नहीं, आपके मालिक तय करेंगे।',
   'Check in · photo for your employer': 'चेक-इन · मालिक के लिए फ़ोटो', 'Check out · photo for your employer': 'चेक-आउट · मालिक के लिए फ़ोटो',
