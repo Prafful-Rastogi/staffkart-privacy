@@ -22,7 +22,7 @@ window.Staff = (function () {
   function storeName(id) { var st = Biz.cache.stores.filter(function (x) { return x.id === id; })[0]; return st ? st.name : 'Store'; }
 
   // ================= NOTICE TO STAFF (once per login and business, before they start) =================
-  function photoDays() { return Math.min(365, Biz.settings().selfieDays || 90); }
+  function photoDays() { return Rules.photoDays(Biz.settings()); }
   function legal() { return (window.APP_CONFIG && APP_CONFIG.legal) || {}; }
   // The notice to staff in English and Hindi: what the business sees about them (also in the rule book)
   function noticeParts(name, days) {
@@ -571,7 +571,7 @@ window.Staff = (function () {
       }).join('') +
       (extra ? '<div class="card"><h2>' + pair('Other rules of ' + name, name + ' के अन्य नियम', '') + '</h2><div class="small" style="white-space:pre-wrap">' + esc(extra) + '</div></div>' : '') +
       '<div class="card"><h2>' + pair('What ' + name + ' can see about you', name + ' आपके बारे में क्या देख सकता है', '') + '</h2>' +
-      (function () { var n = noticeParts(rb.bizName || '', Math.min(365, (rb.settings && rb.settings.selfieDays) || 90)); return I18N.isHi() ? '<div lang="hi">' + n.hi + '</div>' : n.en; })() +
+      (function () { var n = noticeParts(rb.bizName || '', Rules.photoDays(rb.settings)); return I18N.isHi() ? '<div lang="hi">' + n.hi + '</div>' : n.en; })() +
       '</div></div>';
   }
 

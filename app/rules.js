@@ -632,7 +632,12 @@
     return done(s);
   }
 
+  // Days a check-in photo is kept. 90 was the default until 27 Dec 2026, stored in every business, so it counts as
+  // "not chosen"; the owner's list of choices leaves it out (Owner, SHOP.photos).
+  function photoDays(s) { var n = (s || {}).selfieDays; return !n || n === 90 ? 45 : Math.min(365, n); }
+
   return {
+    photoDays: photoDays,
     checkName: checkName, checkBusinessName: checkBusinessName, checkPhone: checkPhone, checkEmail: checkEmail,
     DEFAULTS: DEFAULTS, OVERRIDES: OVERRIDES, PLANS: PLANS, PRICES: PRICES, planRank: planRank, planTier: planTier, planBlocks: planBlocks,
     settingsOf: settingsOf, lateRuleOn: lateRuleOn, graceOn: graceOn, withLateRule: withLateRule, hmToMin: hmToMin, minToHM: minToHM, addDays: addDays, weekday: weekday,

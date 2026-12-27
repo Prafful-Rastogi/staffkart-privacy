@@ -1091,8 +1091,9 @@ window.Owner = (function () {
         return Biz.updateSettings({ lateGraceMin: g, missingOutGraceMin: Math.round(num('#shMiss', 60, 0, 720)) });
       } },
     photos: { title: 'Check-in photos',
-      html: function (b) { return U.field('Keep check-in photos for (days)', '<input id="shPhotos" type="number" inputmode="numeric" min="7" max="365" value="' + ((b.settings || {}).selfieDays || 90) + '" />'); },
-      save: function () { return Biz.updateSettings({ selfieDays: Math.round(num('#shPhotos', 90, 7, 365)) }); } },
+      html: function (b) { return U.field('Keep check-in photos for (days)', '<select id="shPhotos">' + [7, 15, 30, 45, 60, 180, 365, Rules.photoDays(b.settings)].filter(function (n, i, a) { return a.indexOf(n) === i; })
+        .sort(function (x, y) { return x - y; }).map(function (n) { return '<option' + (n === Rules.photoDays(b.settings) ? ' selected' : '') + ' value="' + n + '">' + n + ' days</option>'; }).join('') + '</select>'); },
+      save: function () { return Biz.updateSettings({ selfieDays: Number($('#shPhotos').value) }); } },
     notice: { title: 'How early to ask for leave',
       html: function (b, s) {
         return U.field('Apply leave at least (working hours before)', '<input id="shNotice" type="number" min="0" max="72" step="0.5" value="' + s.noticeHours + '" />',
@@ -1129,7 +1130,7 @@ window.Owner = (function () {
       '<h2 class="section">Check-in</h2><div class="card list">' +
       U.listBtn('data-go="stores"', 'pin', 'Shop location', !stores.length ? 'Not added' : stores.length === 1 ? 'Within ' + stores[0].radius + ' metres' : stores.length + ' stores') +
       U.listBtn('data-go="stores"', 'phoneApp', 'Shop Wi-Fi', 'Used when a phone’s location fails', stores.some(function (x) { return (x.wifi || []).length; }) ? U.badge('Added', 'active') : U.badge('Not added')) +
-      row('photos', 'camera', 'Check-in photos', 'Kept for ' + (b.settings && b.settings.selfieDays || 90) + ' days') + '</div>' +
+      row('photos', 'camera', 'Check-in photos', 'Kept for ' + Rules.photoDays(b.settings) + ' days') + '</div>' +
       '<h2 class="section">Leave and money</h2><div class="card list">' +
       row('notice', 'calClock', 'How early to ask for leave', s.noticeHours + ' working hours before') +
       row('cap', 'users', 'Daily leave limit', s.leaveCap ? s.leaveCap + ' staff at most' : 'No limit') +

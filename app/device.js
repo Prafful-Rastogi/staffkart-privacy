@@ -157,7 +157,7 @@ window.Device = (function () {
   // ---------- live photo ----------
   /*
    * Opens the front camera inside the app and returns a small JPEG data URL of what the
-   * camera sees at that moment (no gallery picking). 360x480, about 30-60 KB.
+   * camera sees at that moment (no gallery picking). Attendance: 300x400, about 20-45 KB; the others 360x480.
    */
   // shop: a photo of the person with the shop behind them, kept as the camera sees it so that the board can be read
   // own: a profile photo; every other photo is a proof of attendance, with its date and time written on it
@@ -196,19 +196,19 @@ window.Device = (function () {
           UIx.$('#camSnap').addEventListener('click', function () {
             try {
               var vw = video.videoWidth || 640, vh = video.videoHeight || 480;
-              var W = 360, H = 480, target = W / H, srcRatio = vw / vh;
+              var small = !shop && !own, W = small ? 300 : 360, H = small ? 400 : 480, target = W / H, srcRatio = vw / vh;
               var sw = srcRatio > target ? vh * target : vw, sh = srcRatio > target ? vh : vw / target;
               var canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
               var g = canvas.getContext('2d');
               if (!shop) { g.translate(W, 0); g.scale(-1, 1); } // mirror like the preview
               g.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, W, H);
               if (!own) { // along the bottom, below the part Biz.loadFaces cuts out
-                g.setTransform(1, 0, 0, 1, 0, 0);
-                g.fillStyle = 'rgba(0, 0, 0, .62)'; g.fillRect(0, H - 38, W, 38);
+                var k = W / 360; g.setTransform(k, 0, 0, k, 0, 0);
+                g.fillStyle = 'rgba(0, 0, 0, .62)'; g.fillRect(0, 442, 360, 38);
                 g.fillStyle = '#fff'; g.font = '700 19px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-                g.fillText(stampText(), W / 2, H - 18, W - 16);
+                g.fillText(stampText(), 180, 462, 344);
               }
-              var data = canvas.toDataURL('image/jpeg', 0.72);
+              var data = canvas.toDataURL('image/jpeg', small ? 0.5 : 0.72);
               if (data.length < 2500) throw new Error('The photo came out empty. Try again with more light.');
               finish(null, data);
             } catch (e) { finish(e); }

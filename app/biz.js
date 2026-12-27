@@ -217,7 +217,7 @@ window.Biz = (function () {
       bizName: b.name || '', extra: b.rulesExtra || '', policy: Store.getPolicy(),
       variable: Store.listEmployees().some(Store.hasVariableHistory),
       settings: { openDays: s.openDays, openTime: s.openTime, closeTime: s.closeTime, noticeHours: s.noticeHours, lateGraceMin: s.lateGraceMin, leaveCap: s.leaveCap,
-        tzOffsetMin: s.tzOffsetMin, missingOutGraceMin: s.missingOutGraceMin, selfieDays: (b.settings && b.settings.selfieDays) || 90,
+        tzOffsetMin: s.tzOffsetMin, missingOutGraceMin: s.missingOutGraceMin, selfieDays: Rules.photoDays(b.settings),
         advanceAfterDays: s.advanceAfterDays, advanceFromDay: s.advanceFromDay }
     };
     if (s.lateRule.length) out.settings.lateRule = s.lateRule;
@@ -443,7 +443,7 @@ window.Biz = (function () {
   function planLabel(b) { var s = subscription(b || {}); return s.kind === 'trial' ? 'Free trial' : planName(s.tier); }
 
   // ---------- owner: business ----------
-  var DEFAULT_SETTINGS = { tzOffsetMin: 330, openDays: [true, true, true, true, true, true, true], openTime: '10:00', closeTime: '20:00', noticeHours: 6, lateGraceMin: 10, missingOutGraceMin: 60, selfieDays: 90, defaultRadius: 100, leaveCap: 0 };
+  var DEFAULT_SETTINGS = { tzOffsetMin: 330, openDays: [true, true, true, true, true, true, true], openTime: '10:00', closeTime: '20:00', noticeHours: 6, lateGraceMin: 10, missingOutGraceMin: 60, selfieDays: 45, defaultRadius: 100, leaveCap: 0 };
   async function createBusiness(f) {
     var uid = Firebase.uid();
     var data = {
@@ -483,10 +483,10 @@ window.Biz = (function () {
     cache.noticeVersion = v;
     return F.updateDoc(d('businesses/' + ctx.bizId + '/members/' + Firebase.uid()), { noticeVersion: v, noticeAt: F.serverTimestamp(), adult: true });
   }
-  // Older versions allowed check-in photos to be kept for up to 10 years; the most now is 1 year
+  // Older versions kept check-in photos for 90 days unless changed, and for up to 10 years; now 45 days, at most 1 year
   function capPhotoDays() {
-    var s = cache.biz && cache.biz.settings;
-    if (ctx.role === 'owner' && s && s.selfieDays > 365) { s.selfieDays = 365; return updateSettings({ selfieDays: 365 }); }
+    var s = cache.biz && cache.biz.settings, n = Rules.photoDays(s);
+    if (ctx.role === 'owner' && s && s.selfieDays && s.selfieDays !== n) { s.selfieDays = n; return updateSettings({ selfieDays: n }).then(publishRulebook); }
     return Promise.resolve();
   }
   function updateBusiness(fields) {
@@ -669,7 +669,7 @@ window.Biz = (function () {
   // Looks at today's check-ins for people without a recent picture; true when there is a new one to show
   async function loadFaces() {
     if (!ctx.bizId || !cache.biz || !cache.todayLoaded) return false;
-    var f = allFaces(), key = faceKey(), t = today(), oldest = Rules.addDays(t, -Math.min(365, settings().selfieDays || 90));
+    var f = allFaces(), key = faceKey(), t = today(), oldest = Rules.addDays(t, -Rules.photoDays(settings()));
     var was = JSON.stringify(f), found = false, days = ctx.role === 'owner' ? cache.today : cache.myToday ? { me: cache.myToday } : {};
     var gone = function (id) { return ctx.role === 'owner' && cache.staffLoaded && (!cache.staff[id] || cache.staff[id].status === 'exited'); };
     Object.keys(f).forEach(function (id) { if (f[id].own ? gone(id) : f[id].on < oldest || (gone(id) && !cache.staff[id])) delete f[id]; });
@@ -704,9 +704,8 @@ window.Biz = (function () {
   }
   // Owner: delete photos past retention (the daily server job does this too when deployed)
   async function prunePhotos() {
-    var keep = Math.min(365, (cache.biz && cache.biz.settings && cache.biz.settings.selfieDays) || 90);
-    var cutoff = Rules.addDays(today(), -keep);
-    var s = await F.getDocs(F.query(c(B() + '/selfies'), F.where('date', '<', cutoff), F.limit(100)));
+    var cutoff = Rules.addDays(today(), -Rules.photoDays(cache.biz && cache.biz.settings));
+    var s = await F.getDocs(F.query(c(B() + '/selfies'), F.where('date', '<', cutoff), F.limit(200))); // two a day for 100 staff
     if (s.empty) return 0;
     var batch = F.writeBatch(db());
     s.docs.forEach(function (x) { batch.delete(x.ref); });
