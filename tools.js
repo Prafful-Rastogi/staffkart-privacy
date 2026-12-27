@@ -50,7 +50,7 @@
       var days = o.absent + T(o.absent === 1 ? ' day' : ' days', ' दिन');
       [
         T('One day’s pay: ' + rs(o.salary) + ' ÷ ' + r.divisor + ' days = ' + per + '.', 'एक दिन का पैसा: ' + rs(o.salary) + ' ÷ ' + r.divisor + ' दिन = ' + per + '।'),
-        T('Cut: ' + days + ' absent × ' + per + ' = ' + rs(r.cut) + ' (paise left out).', 'कटौती: ' + days + ' × ' + per + ' = ' + rs(r.cut) + ' (पैसे छोड़ दिए)।'),
+        T('Cut: ' + days + ' absent × ' + per + (r.all ? ' is more than the salary, so the cut is ' + rs(r.cut) + '.' : ' = ' + rs(r.cut) + ' (paise left out).'), 'कटौती: ' + days + ' × ' + per + (r.all ? ' वेतन से ज़्यादा है, इसलिए कटौती ' + rs(r.cut) + ' है।' : ' = ' + rs(r.cut) + ' (पैसे छोड़ दिए)।')),
         T('To pay: ' + rs(o.salary) + ' − ' + rs(r.cut) + ' = ' + rs(r.pay) + '.', 'देना है: ' + rs(o.salary) + ' − ' + rs(r.cut) + ' = ' + rs(r.pay) + '।'),
         T('The most allowed: ' + rs(o.salary) + ' × ' + o.absent + ' ÷ ' + o.working + ' working days = ' + rs(r.limit) + '.', 'ज़्यादा से ज़्यादा कटौती: ' + rs(o.salary) + ' × ' + o.absent + ' ÷ ' + o.working + ' काम के दिन = ' + rs(r.limit) + '।')
       ].forEach(function (t) { var li = document.createElement('li'); li.textContent = t; $('steps').appendChild(li); });

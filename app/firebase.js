@@ -15,7 +15,7 @@ window.Firebase = (function () {
   var FB = window.FB;
   var CFG = window.FIREBASE_CONFIG, APP = window.APP_CONFIG || {};
   var EMU = window.__EMULATOR__ || null;          // set only by the test harness
-  var app = null, auth = null, db = null, fns = null;
+  var app = null, auth = null, db = null;
   var user = null, readyP = null, pushTimer = null, pulling = false;
   var backupState = 'idle', backupSlow = null;
   var LAST_BACKUP = 'staffkart.lastBackup.';     // + uid: when this phone last backed up the book
@@ -88,10 +88,8 @@ window.Firebase = (function () {
     app = opened.app; auth = opened.auth;
     startAppCheck();
     db = FB.initializeFirestore(app, { ignoreUndefinedProperties: true });
-    fns = FB.getFunctions(app, APP.functionsRegion || 'asia-south1');
     if (EMU) {
       FB.connectFirestoreEmulator(db, EMU.host, EMU.firestore);
-      FB.connectFunctionsEmulator(fns, EMU.host, EMU.functions);
     }
     readyP = new Promise(function (resolve) {
       var first = true;
@@ -235,6 +233,7 @@ window.Firebase = (function () {
   // becomes that copy; if both phones made changes they are put together, and what the cloud does not
   // have then still waits to be backed up. Returns whether this phone took something from it.
   function take(d) {
+    Store.refresh();                                                 // another tab may be further than this one
     var who = user.uid, text = bookText(d), cloudAt = +d.updatedAt || 0, mineAt = Store.updatedAt(), b = base().split(' ');
     if (b[4] && (d.saves || []).indexOf(b[4]) >= 0) setBase(b[2], b[3]); // what this phone sent last did arrive
     // Overtaken on its way by a newer copy: what that one has and this one lacks would count as deleted. If it
@@ -578,12 +577,6 @@ window.Firebase = (function () {
     return rec;
   }
 
-  async function call(name, data) {
-    init();
-    var res = await FB.httpsCallable(fns, name)(data || {});
-    return res.data;
-  }
-
   return {
     FB: FB, native: native, plugin: plugin, available: available, init: init, ready: ready, onAuth: onAuth,
     refreshUser: refreshUser, isSignedIn: isSignedIn, uid: uid, idToken: idToken, email: email, emailVerified: emailVerified,
@@ -591,7 +584,7 @@ window.Firebase = (function () {
     signInGoogle: signInGoogle, signOut: signOut,
     profiles: profiles, profile: slot, addProfile: addProfile, useProfile: useProfile, leaveProfile: leaveProfile,
     isLeaving: function () { return leaving; },
-    pull: pull, watchBook: watchBook, bookInStep: bookInStep, copyEvery: copyEvery, setCopyEvery: setCopyEvery, copies: copies, makeCopy: makeCopy, restoreCopy: restoreCopy, push: push, schedulePush: schedulePush, flushBackup: flushBackup, catchUp: catchUp, makeRoom: makeRoom, backupInfo: backupInfo, adoptLocalBook: adoptLocalBook, call: call, deleteAccount: deleteAccount,
+    pull: pull, watchBook: watchBook, bookInStep: bookInStep, copyEvery: copyEvery, setCopyEvery: setCopyEvery, copies: copies, makeCopy: makeCopy, restoreCopy: restoreCopy, push: push, schedulePush: schedulePush, flushBackup: flushBackup, catchUp: catchUp, makeRoom: makeRoom, backupInfo: backupInfo, adoptLocalBook: adoptLocalBook, deleteAccount: deleteAccount,
     db: function () { init(); return db; }, user: function () { return user; },
     isEmulator: function () { return !!EMU; }
   };

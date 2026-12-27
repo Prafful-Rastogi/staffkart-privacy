@@ -143,7 +143,9 @@ window.Jobs = (function () {
     await loadPrefs();
   }
   function isSaved(id) { return !!prefs && prefs.saved.indexOf(id) >= 0; }
-  function open() { var no = hidden(); return (list || []).filter(function (j) { return no.indexOf(j.id) < 0; }); }
+  // Without a place all jobs show, each with its city. With one, only what someone could go to every day
+  var NEAR = 50;
+  function open() { var no = hidden(); return (list || []).filter(function (j) { var km = kmOf(j); return no.indexOf(j.id) < 0 && (km == null || km <= NEAR); }); }
   function fresh() { return prefs ? Match.fresh(open().filter(function (j) { return !applied(j.id); }), prefs.alert, prefs.seenAt) : 0; }
   function found(reach) {
     if (view.saved) return Match.search((list || []).filter(function (j) { return isSaved(j.id); }), { sort: 'new' });
@@ -162,7 +164,7 @@ window.Jobs = (function () {
   function card(j) {
     var km = kmOf(j);
     return '<button class="jb-job" data-job="' + esc(j.id) + '"><span class="jb-pic">' + Art.front(j.art, j.shop) + (km == null ? '' : '<span class="jb-km">' + km + ' km</span>') +
-      (applied(j.id) ? '<span class="jb-done">' + U.icon('check') + 'Applied</span>' : isSaved(j.id) ? '<span class="jb-done kept">' + U.icon('star') + 'Saved</span>' : '') + '</span><span class="jb-body"><span class="ti">' + WORK[j.work] + '</span><span class="muted" translate="no">' + esc(j.area) + '</span>' +
+      (applied(j.id) ? '<span class="jb-done">' + U.icon('check') + 'Applied</span>' : isSaved(j.id) ? '<span class="jb-done kept">' + U.icon('star') + 'Saved</span>' : '') + '</span><span class="jb-body"><span class="ti">' + WORK[j.work] + '</span><span class="muted" translate="no">' + esc(j.area + (km == null ? ', ' + title(j.city) : '')) + '</span>' +
       '<span class="pay">' + pay(j) + '</span><span class="bits"><span>' + U.icon('clock') + '<span>' + U.fmtHM(j.open) + ' to ' + U.fmtHM(j.close) + '</span></span>' +
       (j.off < 0 ? '' : '<span>' + U.icon('calOff') + '<span>' + OFF[j.off] + '</span></span>') + '</span></span></button>';
   }
@@ -224,14 +226,16 @@ window.Jobs = (function () {
     });
   }
   // The number, the map and the list: all that changes while someone types
-  function fill() {
+  function fill(most) {
+    most = most || 60;
     var p = place(), all = !p || view.saved, reach = all ? 999 : view.km, l = found(reach), further = '';
     if (!l.length && !all) REACH.some(function (r) { if (r[0] <= reach || !found(r[0]).length) return false; reach = r[0]; l = found(reach); further = '<p class="small muted">Nothing that close, so these are a little further.</p>'; return true; });
     var gone = view.saved && prefs.saved.some(function (id) { return !list.some(function (j) { return j.id === id; }); }) ? '<p class="small muted">Jobs you saved that are no longer open are not shown.</p>' : '';
-    $('.jb-near h1').textContent = I18N.t((l.length === 1 ? '1 job' : l.length + ' jobs') + (reach < 999 ? ' within ' + reach + ' km' : ' in your city'));
+    $('.jb-near h1').textContent = I18N.t((l.length === 1 ? '1 job' : l.length + ' jobs') + (reach < 999 ? ' within ' + reach + ' km' : p && !view.saved ? ' in your city' : ''));
     if (p) $('#jbMap').innerHTML = pins(l, reach < 999 ? reach : 15);
     var none = view.saved ? ['star', 'No saved jobs', 'Open a job and tap Save to keep it here.'] : list.length ? ['briefcase', 'No job fits this search', 'Change the search, or look again soon.'] : ['briefcase', 'No jobs here yet', 'Shops near you can put up a job any day. Look again soon.'];
-    $('#jbList').innerHTML = further + gone + (l.length ? l.slice(0, 60).map(card).join('') : '<div class="card">' + U.empty(none[0], none[1], none[2]) + '</div>');
+    $('#jbList').innerHTML = further + gone + (l.length ? l.slice(0, most).map(card).join('') + (l.length > most ? '<button class="btn secondary" id="jbMore">Show more jobs</button>' : '') : '<div class="card">' + U.empty(none[0], none[1], none[2]) + '</div>');
+    if ($('#jbMore')) $('#jbMore').addEventListener('click', function () { fill(most + 60); });
     $all('[data-job]').forEach(function (b) { b.addEventListener('click', function () { view.id = b.getAttribute('data-job'); go('job'); }); });
   }
   function alertModal() {
@@ -321,7 +325,7 @@ window.Jobs = (function () {
     await F.runTransaction(db(), async function (tx) {
       var now = await tx.get(d('jobs/' + j.id)); if (!now.exists() || now.data().status !== 'live') throw new Error('gone');
       tx.update(now.ref, { applied: now.data().applied + 1 });
-      tx.set(d('applications/' + id), { uid: me(), jobId: j.id, work: now.data().work, shop: j.shop, area: now.data().area, did: s.did, years: s.years, payFrom: s.payFrom, payTo: s.payTo, km: kmOf(j), start: s.start, skills: s.skills || [], langs: s.langs || [],
+      tx.set(d('applications/' + id), { uid: me(), jobId: j.id, work: now.data().work, shop: j.shop, area: now.data().area, did: s.did, years: s.years, payFrom: s.payFrom, payTo: s.payTo, km: kmOf(j) == null ? null : Math.min(1000, kmOf(j)), start: s.start, skills: s.skills || [], langs: s.langs || [],
         status: 'sent', opened: false, adult: true, at: F.serverTimestamp() });
       tx.set(d('contacts/' + id), person);
       if (file) tx.set(d('contacts/' + id + '/files/resume'), { name: String(file.name || 'resume').slice(0, 120), type: file.type, data: file.data, at: F.serverTimestamp() });
@@ -459,7 +463,7 @@ window.Jobs = (function () {
     var ck = shop.check, j = shop.job, name = (Biz.cache.biz || {}).name || '', pic = j || { art: look(), shop: name };
     var st = !ck ? 'new' : ck.status === 'blocked' ? 'blocked' : ck.status === 'back' ? 'back' : !j ? 'write' : j.status === 'closed' || (j.status === 'live' && !daysLeft(j)) ? 'over' : j.status;
     var head = { new: ['Need someone at your shop?', 'Put up a job free. Staff near you apply, and you choose who to call.'], back: ['Your papers need another look', ''], blocked: ['Jobs are closed for your shop', 'Write to us from Help if you think this is a mistake.'],
-      write: ['Now write your board', 'Say who you need and what you pay.'], over: ['This job is over', 'Your free job is used. Passes for more jobs open soon.'], review: ['We are checking your shop', 'Your job goes live by itself once that is done.'],
+      write: ['Now write your board', 'Say who you need and what you pay.'], over: ['This job is over', 'You can put up one job for now.'], review: ['We are checking your shop', 'Your job goes live by itself once that is done.'],
       hidden: ['Your job is hidden for now', 'Someone reported it. We are looking at it.'], live: ['Your board is out', ''] }[st];
     var count = function (x) { return shop.people.filter(function (a) { return x.indexOf(a.status) >= 0; }).length; };
     $('#app').innerHTML = cover(pic, j ? board(j) : ['Post your job', 'First one free'], BACK, true) + '<section class="jb-lift"><h1 class="jb-big">' + head[0] + '</h1><p class="muted" style="margin:6px 0 0">' +
@@ -474,7 +478,15 @@ window.Jobs = (function () {
       (j && /^(live|review)$/.test(st) ? '<div class="card list">' + U.listBtn('data-go="hirePost"', 'edit', 'Change the job') +
         (st === 'live' && !j.applied && !j.extended && daysLeft(j) <= 5 ? U.listBtn('id="hrMore"', 'refresh', '15 more days free', 'Nobody has applied yet') : '') + U.listBtn('id="hrClose"', 'xCircle', 'Take it down', 'When you have found someone') + '</div>' : '') + '</section>';
     App.wireBar();
-    $all('#app [data-go]').forEach(function (b) { b.addEventListener('click', function () { go(b.getAttribute('data-go')); }); });
+    $all('#app [data-go]').forEach(function (b) { b.addEventListener('click', function () {
+      var to = b.getAttribute('data-go'), town = String((Biz.cache.biz || {}).city || '').trim().toLowerCase();
+      if (to !== 'hireCheck' || !town) return go(to);
+      // Told before they send any papers, not after
+      openCities().then(function (l) {
+        if (l.some(function (x) { return x.toLowerCase() === town; })) return go(to);
+        U.confirmBox('Is your shop in one of these cities?', I18N.t('Jobs are open only in {x} for now.', { x: l.map(title).join(', ') }), 'Yes, go on', false, 'No').then(function (yes) { if (yes) go(to); });
+      }).catch(function (e) { U.toast(U.errText(e)); });
+    }); });
     if ($('#hrCopy')) $('#hrCopy').addEventListener('click', function () {
       (navigator.clipboard ? navigator.clipboard.writeText(linkOf(j)) : Promise.reject(new Error('no clipboard'))).then(function () { U.toast('Link copied'); }, function () { window.prompt(I18N.t('Copy this link'), linkOf(j)); });
     });
@@ -618,12 +630,12 @@ window.Jobs = (function () {
     $all('[data-open]').forEach(function (b) { b.addEventListener('click', function () { openAsk(of(b, 'data-open')); }); });
     $all('[data-stand]').forEach(function (b) { b.addEventListener('click', function () { standModal(of(b, 'data-stand')); }); });
     $all('[data-no]').forEach(function (b) { b.addEventListener('click', function () { var a = of(b, 'data-no'); b.disabled = true; move(a, { status: 'no' }).then(function () { U.toast('They are told, so they are not left waiting'); }).catch(fail(b)); }); });
-    $all('[data-hire]').forEach(function (b) { b.addEventListener('click', function () { var p = people[of(b, 'data-hire').id]; go('empForm', { empId: null }); $('#fName').value = p.name; if (p.phone) $('#fPhone').value = p.phone; }); });
+    $all('[data-hire]').forEach(function (b) { b.addEventListener('click', function () { var p = people[of(b, 'data-hire').id]; go('empForm', { empId: null }); if (!$('#fName')) return; $('#fName').value = p.name; if (p.phone) $('#fPhone').value = p.phone; }); });
     var need = l.filter(function (a) { return a.opened && !people[a.id]; });
     if (need.length) Promise.all(need.map(function (a) { return F.getDoc(d('contacts/' + a.id)).then(function (x) { people[a.id] = x.exists() ? x.data() : { name: '—' }; }); })).then(on('hirePeople', function () { drawPeople(); })).catch(function (e) { U.toast(U.errText(e)); });
   }
   function openAsk(a) {
-    if (!left()) return U.openModal('Your 3 free contacts are used', '<p class="small" style="margin-top:0">Passes for more contacts open soon. The contacts you opened stay open.</p><div class="card list flat">' + U.kv('One job, 30 days', '₹399') + U.kv('3 months, up to 3 jobs', '₹999') + '</div><button class="btn" id="psOk">OK</button>', function () { $('#psOk').addEventListener('click', U.closeModal); });
+    if (!left()) return U.openModal('Your 3 free contacts are used', '<p class="small" style="margin-top:0">That is all for now. The contacts you opened stay open.</p><div class="card list flat">' + U.kv('One job, 30 days', '₹399') + U.kv('3 months, up to 3 jobs', '₹999') + '</div><button class="btn" id="psOk">OK</button>', function () { $('#psOk').addEventListener('click', U.closeModal); });
     U.confirmBox('Open this contact?', left() === 1 ? 'You see the name and how to reach them. This is your last free contact.' : 'You see the name and how to reach them. You have ' + left() + ' free contacts.', 'Open contact').then(function (ok) {
       if (!ok) return;
       var biz = Biz.cache.biz || {}, w = F.writeBatch(db()), st = Biz.cache.stores[0] || {};
@@ -712,7 +724,7 @@ window.Jobs = (function () {
     $all('[data-rep]', el).forEach(function (card) {
       var id = card.getAttribute('data-rep'), l = by[id], person = l[0].kind === 'person', j = jobOf(id.slice(0, 20));
       var done = function (w) { l.forEach(function (r) { w.delete(d('reports/' + r.id)); }); return w.commit(); };
-      $('[data-fine]', card).addEventListener('click', function () { var w = F.writeBatch(db()); if (!person && j) w.update(d('jobs/' + j.id), Object.assign({ reports: 0 }, j.status === 'hidden' ? { status: 'live' } : {})); after(done(w), this); });
+      $('[data-fine]', card).addEventListener('click', function () { var w = F.writeBatch(db()); if (!person && j && /^(live|hidden)$/.test(j.status)) w.update(d('jobs/' + j.id), Object.assign({ reports: 0 }, j.status === 'hidden' ? { status: 'live' } : {})); after(done(w), this); });
       $('[data-block]', card).addEventListener('click', function () {
         var b = this;
         U.confirmBox(person ? 'Block this person?' : 'Block this shop?', person ? 'They can no longer apply for jobs.' : 'The job is hidden and the shop cannot put up another.', 'Block', true).then(function (ok) {

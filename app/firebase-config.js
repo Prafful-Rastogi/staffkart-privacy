@@ -17,14 +17,11 @@ window.APP_CONFIG = {
   // Authentication → Sign-in method → Google → Web SDK configuration). Used to build the native
   // Firebase config files (scripts/native-config.mjs).
   googleWebClientId: '447400465905-dgqkqtdobmq36rlr1ttetq783832qpdu.apps.googleusercontent.com',
-  // Must match functions/.env REGION (and your Firestore location, see SETUP.md)
-  functionsRegion: 'asia-south1',
-  // The admin's email code: the address of the service in server/ (SETUP.md), without a / at the end. Empty = the admin panel stays shut
+  // The service in server/ (SETUP.md), without a / at the end: the admin's email code, and payments on the website. Empty = the admin panel stays shut
   adminCodeUrl: 'https://staffkart-admin-code-production.up.railway.app',
-  // Paid plans: RevenueCat public SDK keys (Project settings → API keys). Empty = plans "open soon".
-  // What each plan covers is in rules.js (PLANS); prices are set in the stores (SETUP.md).
-  revenuecatAndroidKey: '',
-  revenuecatIosKey: '',
+  // With Razorpay's live keys in the service (server/) every owner can pay on the website; with its test keys only the testers
+  // named there. Set this to true on the same day as the live keys: from then on a free trial that is over stops the shop.
+  payOpen: false,
   // Shown in Settings
   appVersion: '2.3.0',
   // Who runs StaffKart and handles complaints (DPDP Rules 2025 rule 9; IT Rules 2011 rule 5(9)).

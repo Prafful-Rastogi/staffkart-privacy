@@ -20,20 +20,22 @@ window.UI = (function () {
     var opt = Number.isInteger(v) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 };
     return (neg ? '-' : '') + '₹' + v.toLocaleString('en-IN', opt);
   }
+  // These go into the page as they are: only a real date or time may come out, whatever a record holds
+  function isDay(iso) { return typeof iso === 'string' && /^\d{4}-\d\d-\d\d$/.test(iso); }
   function fmtDate(iso) {
-    if (!iso) return '—';
+    if (!isDay(iso)) return '—';
     var p = iso.split('-');
     return (+p[2]) + ' ' + MON[+p[1] - 1] + ' ' + p[0];
   }
   // "Wed 9 Dec"
   function fmtDay(iso) {
-    if (!iso) return '—';
+    if (!isDay(iso)) return '—';
     var p = iso.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
     return DOW[d.getUTCDay()] + ' ' + (+p[2]) + ' ' + MON[+p[1] - 1];
   }
   // 'HH:MM' -> '2:00 PM'
   function fmtHM(hm) {
-    var m = /^(\d{1,2}):(\d{2})$/.exec(hm || ''); if (!m) return hm || '';
+    var m = /^(\d{1,2}):(\d{2})$/.exec(hm || ''); if (!m) return '';
     var h = +m[1], ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
     return h + ':' + m[2] + ' ' + ap;
   }
@@ -48,7 +50,7 @@ window.UI = (function () {
   function fmtMins(m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + ' min'; }
   function todayISO() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function initials(name) { return (name || '?').trim().split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase(); }
-  function monthLabel(ym) { var p = String(ym).split('-'); return MON[+p[1] - 1] + ' ' + p[0]; }
+  function monthLabel(ym) { if (!/^\d{4}-\d\d$/.test(ym)) return ''; var p = String(ym).split('-'); return MON[+p[1] - 1] + ' ' + p[0]; }
   function ord(d) { if (d > 3 && d < 21) return 'th'; return ['th', 'st', 'nd', 'rd'][d % 10] || 'th'; }
 
   var toastT;

@@ -11,9 +11,10 @@ window.Store = (function () {
     return { meta: { version: 1, currency: '₹' }, employees: [] };
   }
 
+  var seen = null; // the stored book as this tab last read or wrote it
   function load() {
     try {
-      var raw = localStorage.getItem(KEY);
+      var raw = seen = localStorage.getItem(KEY);
       if (!raw) return blankDB();
       var db = JSON.parse(raw);
       if (!db.employees) db.employees = [];
@@ -70,12 +71,13 @@ window.Store = (function () {
     stamp(db, touch);
     _db = db;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(write, 120);
+    saveTimer = setTimeout(flush, 120);
     notify();
   }
   function saveNow(db, touch) {
     stamp(db, touch);
     _db = db;
+    refresh();
     write();
     notify();
   }
@@ -86,12 +88,30 @@ window.Store = (function () {
     try {
       try { localStorage.setItem(KEY, json); }
       catch (full) { if (window.Firebase) Firebase.makeRoom(); localStorage.setItem(KEY, json); }
-      stored = true;
+      stored = true; seen = json;
     } catch (e) { stored = false; console.error('Store.save failed', e); }
   }
   // Write a change still waiting for its turn now (the app is going to the background, or the book is
   // backed up). Returns whether the phone has the book as it is now
-  function flush() { if (saveTimer) write(); return stored; }
+  function flush() { if (saveTimer) { refresh(); write(); } return stored; }
+  /*
+   * The website open in two tabs: both keep the book in memory and store it in the same place. What the
+   * other tab stored is put together with this one's changes, before this tab writes and as soon as it
+   * is there; otherwise the last tab to save would wipe what the other one did.
+   */
+  function refresh() {
+    var raw = null, was = seen, changed;
+    try { raw = localStorage.getItem(KEY); } catch (e) { /* no storage */ }
+    if (!raw || raw === was) return;
+    seen = raw;
+    try {
+      var theirs = JSON.parse(raw), owner = (theirs.meta && theirs.meta.ownerUid) || null;
+      if (owner !== ownerUid()) { if (owner) _db = readBook(raw); return; }  // another account signed in there: never mix
+      changed = takeCloud(raw, { base: was, ownerUid: owner, tab: true });
+    } catch (e) { console.error('Store.refresh failed', e); return; }
+    if (changed.length && window.App && App.afterPull) App.afterPull(changed);
+  }
+  if (window.addEventListener) window.addEventListener('storage', function (ev) { if (ev.key === KEY) refresh(); });
 
   var _db = load();
   function db() { return _db; }
@@ -578,7 +598,7 @@ window.Store = (function () {
     now.forEach(function (x, id) { if (!was.has(id)) changed.push(id); });
     settle(_db, next);
     _db.meta.updatedAt = waiting ? Math.max(mineAt, theirAt) : theirAt;
-    saveNow(_db, waiting);
+    if (waiting || !opts.tab) saveNow(_db, waiting); // as the other tab stored it: writing it again would only answer that tab
     return changed;
   }
 
@@ -605,7 +625,7 @@ window.Store = (function () {
 
   return {
     db: db, save: function () { save(_db); }, saveNow: function () { saveNow(_db); },
-    flush: flush,
+    flush: flush, refresh: refresh,
     listEmployees: listEmployees, getEmployee: getEmployee,
     upsertEmployee: upsertEmployee, deleteEmployee: deleteEmployee,
     addAdvance: addAdvance, deleteAdvance: deleteAdvance, advanceOutstanding: advanceOutstanding,

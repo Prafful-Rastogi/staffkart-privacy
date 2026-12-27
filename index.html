@@ -66,6 +66,7 @@ header, section, footer { padding-inline: var(--edge); }
 .top nav { z-index: 20; }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(40px, 5vw, 72px); padding-top: clamp(16px, 3vw, 48px); position: relative; z-index: 1; }
 .hero h1 { font-size: var(--s-h1); line-height: .9; letter-spacing: -.055em; margin-left: -.05em; }
+@media (max-width: 339px) { .hero h1 { font-size: 64px; } }
 .hero .lede { margin-top: clamp(14px, 1.6vw, 24px); }
 .hero .say p:not(.lede) { max-width: 46ch; margin-top: 20px; }
 .line { display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em; }
@@ -369,6 +370,7 @@ html:not(.js) .holder { grid-auto-flow: column; } html:not(.js) .facts p { grid-
   .js .stage .shot + .shot { animation-delay: .6s; }
   .js [data-rise] { transition: transform .8s var(--ease), opacity .8s var(--ease); transition-delay: calc(var(--i, 0) * 80ms); }
   .js [data-rise]:not(.in) { transform: translateY(28px); opacity: 0; }
+  @media print { .js [data-rise]:not(.in) { transform: none; opacity: 1; } }
   .btn, .go, .brush button, .days button, .names button, .adv input, .adv input::after, .two-b button { transition: background-color .2s, color .2s, border-color .2s, transform .25s var(--ease); }
   .btn:hover { transform: translateY(-2px); }
   .btn:active, .brush button:active, .two-b button:active, .seg button:active { transform: scale(.96); }
@@ -507,7 +509,7 @@ html:not(.js) .holder { grid-auto-flow: column; } html:not(.js) .facts p { grid-
 <section class="proof" id="proof" aria-labelledby="proof-h">
 <article><h2 id="proof-h">Really at the shop?</h2>
 <div class="tile" data-ui data-rise><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><div><b>Main shop</b>6 m from the counter</div></div><span class="ok">At the shop</span></div>
-<div><h3>First, their location.</h3><p>Read once at check-in and once at check-out, never in between. Fake GPS is refused.</p></div></article>
+<div><h3>First, their location.</h3><p>Read once at check-in and once at check-out, never in between. The app checks for fake-location apps.</p></div></article>
 <article><div class="tile" data-ui data-rise style="--i:1"><div class="pic"><img src="img/shop-grocery.webp" width="760" height="760" loading="lazy" alt=""><span>24 Dec 2026 · 9:56 AM</span></div></div>
 <div><h3>Then a live photo.</h3><p>Taken in the app, with the time on it. Nothing from the gallery.</p></div></article>
 <article><div class="tile" data-ui data-rise style="--i:2"><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.2 12a10 10 0 0 1 13.6 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r=".6"/></svg><div><b>Your shop’s Wi-Fi</b>Strong signal</div><span class="bars" aria-hidden="true"><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i></span></div><span class="ok">At the shop</span></div>
@@ -662,7 +664,7 @@ html:not(.js) .holder { grid-auto-flow: column; } html:not(.js) .facts p { grid-
 </footer>
 
 
-<script src="salary.js"></script>
+<script src="salary.js?v=34"></script>
 <script>
 (function () {
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -711,7 +713,7 @@ html:not(.js) .holder { grid-auto-flow: column; } html:not(.js) .facts p { grid-
     rowsEl.innerHTML = r.lineItems.map(function (it) {
       return '<li class="' + (it.sign === '+' ? 'plus' : 'minus') + '"><b>' + it.label + '</b><strong>' + (it.sign === '+' ? '+ ' : '− ') + rupees(it.amount) + '</strong><em>' + it.detail + '</em></li>';
     }).join('');
-    count(r.netPay);
+    count(Math.max(0, r.netPay)); // the app too never asks staff to pay back
   }
   function count(to) {
     var from = shown; shown = to;

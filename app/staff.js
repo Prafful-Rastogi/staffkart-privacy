@@ -549,6 +549,7 @@ window.Staff = (function () {
     var s = Rules.settingsOf(rb.settings), name = esc(rb.bizName || ''), extra = rb.extra || '';
     var open = s.openDays.every(Boolean), dEn = open ? 'every day' : DAYS_EN.filter(function (d, i) { return s.openDays[i]; }).join(', ');
     var dHi = open ? 'हर दिन' : DAYS_HI.filter(function (d, i) { return s.openDays[i]; }).join(', ');
+    var payDay = Math.floor(+o.payDay) || 0;
     var hours = U.fmtHM(s.openTime) + ' – ' + U.fmtHM(s.closeTime), grace = s.lateGraceMin;
     var en = A().buildRules(rb.policy, { settings: s, variable: rb.variable, lang: 'en' });
     var hi = A().buildRules(rb.policy, { settings: s, variable: rb.variable, lang: 'hi' });
@@ -560,8 +561,8 @@ window.Staff = (function () {
           name + ' ने आपको' + (who ? ' ' + who + ' के रूप में' : '') + ' जुड़ने का न्योता दिया है। ये ' + name + ' के नियम हैं। इन्हें पढ़ें: 2 मिनट बाद आप इन्हें स्वीकार करके जुड़ सकेंगे।', 'small')) + '</div>' +
       '<div class="card rule"><div class="rule-num">' + U.icon('clock') + '</div><div class="rule-body">' +
       pair('Working days and hours', 'काम के दिन और समय', 'rule-title') +
-      pair('The shop is open ' + dEn + ', ' + hours + '. Check in within ' + grace + ' minutes of your shift start; later is marked late.' + (o.payDay ? ' Your salary is paid on the ' + o.payDay + U.ord(o.payDay) + ' of each month.' : ''),
-        'दुकान ' + dHi + ' खुली रहती है, ' + hours + '। शिफ़्ट शुरू होने के ' + grace + ' मिनट के अंदर चेक-इन करें; उसके बाद आना देर से आना माना जाता है।' + (o.payDay ? ' आपका वेतन हर महीने की ' + o.payDay + ' तारीख को मिलता है।' : ''), 'small') +
+      pair('The shop is open ' + dEn + ', ' + hours + '. Check in within ' + grace + ' minutes of your shift start; later is marked late.' + (payDay ? ' Your salary is paid on the ' + payDay + U.ord(payDay) + ' of each month.' : ''),
+        'दुकान ' + dHi + ' खुली रहती है, ' + hours + '। शिफ़्ट शुरू होने के ' + grace + ' मिनट के अंदर चेक-इन करें; उसके बाद आना देर से आना माना जाता है।' + (payDay ? ' आपका वेतन हर महीने की ' + payDay + ' तारीख को मिलता है।' : ''), 'small') +
       '</div></div>' +
       en.map(function (r, i) {
         var h = hi[i];
@@ -612,7 +613,7 @@ window.Staff = (function () {
         '. You can still see your leaves and payslips' + (s.accessUntil ? ' until ' + esc(U.fmtDate(Rules.localDateOf(Biz.ms(s.accessUntil), tz))) : '') + '.</div>' };
     }
     if (s.blocked) {
-      return { html: '<div class="card warn">Attendance and leave are paused for you: ' + esc(bizName()) + '’s plan does not cover all its staff. Ask your employer to upgrade.</div>' };
+      return { html: '<div class="card warn">Attendance and leave are paused for you. Please ask your employer.</div>' };
     }
     // Not "Not checked in yet" before today's record has come from the server
     if (!Biz.cache.todayLoaded) return wait;
@@ -1278,7 +1279,7 @@ window.Staff = (function () {
             (l.waived ? ' Your employer allowed it.' : ' It counts as uninformed unless your employer allows it.') + '</div>' : '') +
           (l.ownerNote ? '<div class="small" style="margin-top:6px">' + (l.status === 'rejected' ? 'Reason from your employer: ' : 'Note from your employer: ') + esc(l.ownerNote) + '</div>' : '') +
           (l.status === 'rejected' ? '<div class="small red" style="margin-top:4px">Rejected: if you stay away on these days they count as uninformed.</div>' : '') +
-          (canCancel ? '<button class="btn ghost sm" data-cancel="' + l.id + '" style="width:auto;margin-top:8px">Cancel request</button>' : '') +
+          (canCancel ? '<button class="btn ghost sm" data-cancel="' + esc(l.id) + '" style="width:auto;margin-top:8px">Cancel request</button>' : '') +
           '</div>';
       }).join('') : !Biz.cache.myLeavesLoaded ? U.skel('', 'Connecting… your leave requests show here once the phone is online.')
         : U.empty('leave', 'No leave requests yet', '');
@@ -1732,7 +1733,7 @@ window.Staff = (function () {
       return '<div class="card" style="padding:12px 14px"><div class="row between"><strong>' + esc(FIELD_LABEL[c.field] || Owner.askTitle(c)) + '</strong>' + askBadge(c) + '</div>' + askWanted(c) +
         (c.note ? '<div class="small muted" translate="no">' + esc(c.note) + '</div>' : '') + replyLine(c) +
         '<div class="small muted" style="margin-top:4px">' + esc(when ? 'Asked on ' + when : '') + '</div>' +
-        (c.status === 'pending' ? '<button class="btn text sm" data-withdraw="' + c.id + '" style="width:auto;margin-top:4px">Withdraw</button>' : '') +
+        (c.status === 'pending' ? '<button class="btn text sm" data-withdraw="' + esc(c.id) + '" style="width:auto;margin-top:4px">Withdraw</button>' : '') +
         '</div>';
     }).join('') : '<div class="card"><div class="small muted">No requests yet.</div></div>';
     $all('[data-withdraw]', box).forEach(function (b) {

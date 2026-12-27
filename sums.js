@@ -32,7 +32,7 @@
     var divisor = o.method === '30' ? 30 : o.method === 'month' ? days : working;
     var whole = function (x) { return Math.floor(x + 1e-7); };
     var raw = whole(salary * absent / divisor), cut = Math.min(raw, salary), limit = whole(salary * absent / working);
-    return { days: days, divisor: divisor, perDay: salary / divisor, cut: cut, pay: salary - cut, limit: limit, over: cut > limit };
+    return { days: days, divisor: divisor, perDay: salary / divisor, cut: cut, pay: salary - cut, limit: limit, over: cut > limit, all: raw > salary };
   }
 
   function hm(s) { var m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(s)); return m ? +m[1] * 60 + +m[2] : NaN; }

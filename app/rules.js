@@ -515,6 +515,9 @@
       var full = active.filter(function (a) { return a.part === 'full'; })[0];
       if (full) { day.parts.push({ kind: kindOf(full), days: 1 }); return mark(day, 'leave', full.over && full.penalty ? 'Leave, over the daily limit' : 'Leave'); }
       day.parts.push({ kind: kindOf(active[0]), days: 0.5 });
+      // Both halves applied for, one by one: a whole day's leave
+      var other = active.filter(function (a) { return a.part !== active[0].part; })[0];
+      if (other) { day.parts.push({ kind: kindOf(other), days: 0.5 }); return mark(day, 'leave', 'Leave'); }
       if (!tracked) return mark(day, 'half', 'Half day leave');
       // Applied for half a day but did not come at all: the other half is uninformed
       day.parts.push({ kind: 'uninformed', days: 0.5 });

@@ -22,9 +22,10 @@ window.Admin = (function () {
   function sum(orders) { return orders.reduce(function (n, o) { return n + (o.status === 'paid' ? o.amount : 0); }, 0); }
   function rupees(n) { return U.money(Math.round(n)); }
 
-  // On the website the admin has an address of their own; in the phone app the panel opens in place
+  // On the website the admin has an address of their own; elsewhere (tests) the panel opens in place
   function open() { if (/(^|\.)staffkart\.in$/.test(location.hostname)) location.href = 'https://admin.staffkart.in/app/'; else App.go('admin'); }
   function link(sel) {
+    if (!Billing.shown()) return; // the phone app has no plans, orders or prices, so no admin panel
     Biz.isAdmin().then(function (yes) {
       if (!yes || !$(sel)) return;
       $(sel).innerHTML = '<h2 class="section">StaffKart team</h2><div class="card list">' + U.listBtn('id="goAdmin"', 'shield', 'Admin panel', 'Employers, employees, orders and prices') + '</div>';
@@ -311,7 +312,7 @@ window.Admin = (function () {
   }
   function orders() {
     return '<div class="card list">' + U.kv('In all', rupees(sum(data.orders))) + '</div>' + orderList(data.orders) +
-      '<p class="hint">Open an employer to add a payment. Payments through Google Play and the App Store are added by themselves once plans are on sale there.</p>';
+      '<p class="hint">Open an employer to add a payment. Payments made on the website are added by themselves.</p>';
   }
   function num(id, v, label) { return '<input id="' + id + '" type="number" inputmode="numeric" min="1" step="1" value="' + v + '" aria-label="' + esc(I18N.t(label)) + '" />'; }
   function prices() {
@@ -324,7 +325,7 @@ window.Admin = (function () {
       '<label class="check-row"><input type="checkbox" class="cb" id="adGst"' + (p.gst ? ' checked' : '') + ' /><span>Show “+ 18% GST” with every price</span></label>' +
       '<p class="hint">Turn this on only once you have a GST number.</p>' +
       '<div class="err" id="adErr" role="alert"></div><button class="btn" id="adSave">Save prices</button>' +
-      '<p class="hint">Owners see new prices the next time they open Plans. Once plans are sold through Google Play, change the price in Play Console: that is what people pay.</p></form>';
+      '<p class="hint">Owners see new prices the next time they open Plans. People who already pay keep their old price until they change their plan.</p></form>';
   }
   // A whole number in a field, or null (and the field is marked)
   function whole(id, max) {
@@ -383,6 +384,7 @@ window.Admin = (function () {
       row('Free trial started on', day(b.trialStartedAt)) + row(s.kind === 'ended' ? 'Ended on' : 'Ends on', day(s.ends)) +
       '<div style="margin-top:14px">' + U.field('Give a plan for free', '<select id="adTier">' + plans(['free'].concat(offered(), 'pro'), s.kind === 'ended' ? pick : s.tier) + '</select>') +
       U.field('For how long', '<select id="adDays"><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option></select>') +
+      U.field('Or through this date (optional)', '<input id="adUntil" type="date" min="' + Rules.localDateOf(Date.now(), 330) + '" />') +
       '<button class="btn secondary" id="adGive">Change plan</button></div></div>' +
       '<h2 class="section">Add a payment</h2><form class="card" id="adPay" novalidate>' +
       U.field('Plan', '<select id="apTier">' + plans(offered(), pick) + '</select>') +
@@ -415,13 +417,15 @@ window.Admin = (function () {
     });
     $('#adGive').addEventListener('click', function () {
       var tier = $('#adTier').value, stop = tier === 'free';
-      (stop ? U.confirmBox('Stop this plan?', 'Their staff cannot mark attendance or apply for leave until they have a plan again.', 'Stop plan', true) : Promise.resolve(true)).then(function (ok) {
-        if (ok) return Biz.adminSetPlan(b.id, tier, +$('#adDays').value).then(again('Plan updated'));
+      (stop ? U.confirmBox('Stop this plan?', 'Their staff cannot mark attendance or apply for leave until they have a plan again.', 'Stop plan', true)
+        : s.ends && s.kind !== 'ended' ? U.confirmBox('Replace the plan they have?', I18N.t('It runs until {d}. That time is not added to the new plan.', { d: day(s.ends) }), 'Replace plan')
+        : Promise.resolve(true)).then(function (ok) {
+        if (ok) return Biz.adminSetPlan(b.id, tier, +$('#adDays').value, $('#adUntil').value).then(again('Plan updated'));
       }).catch(function (e) { U.toast(U.errText(e)); });
     });
     $all('[data-refund]').forEach(function (x) {
       x.addEventListener('click', function () {
-        U.confirmBox('Mark as refunded?', 'This only records it. Send the money back yourself, and change the plan above if it should stop.', 'Mark refunded').then(function (ok) {
+        U.confirmBox('Mark as refunded?', 'This only records it. Send the money back yourself, and change the plan above, with its date, if it should stop or end earlier.', 'Mark refunded').then(function (ok) {
           if (ok) return Biz.refundOrder(x.getAttribute('data-refund')).then(again('Marked as refunded'));
         }).catch(function (e) { U.toast(U.errText(e)); });
       });

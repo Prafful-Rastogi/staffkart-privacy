@@ -4,6 +4,9 @@
 (function () {
   'use strict';
 
+  // Shown inside someone else's page, where a tap could be led onto Approve or Pay: nothing starts
+  if (window.top !== window.self) { document.body.textContent = 'Open StaffKart in its own window.'; return; }
+
   // From "Apply" on the website: ?job=… is kept until they have signed in (App.openLink)
   var job = new URLSearchParams(location.search).get('job');
   if (job != null) { Jobs.linkTo(job); history.replaceState(null, '', location.pathname); }
@@ -39,6 +42,16 @@
     });
     // Going to the background, where the phone may close the app: save and back up now
     CapApp.addListener('pause', function () { Store.flush(); Firebase.flushBackup(); });
+  }
+  // A browser's own Back button: one step back in here, like the button on an Android phone, instead of off the
+  // website with whatever was being filled in. One entry of ours always lies on top of the page's
+  else {
+    var hold = function () { history.pushState({ staffkart: 1 }, ''); }, off = function () { history.back(); };
+    hold();
+    window.addEventListener('popstate', function () {
+      if (App.state.route === 'login') { off(); return; }
+      if (App.hardwareBack(off) !== 'left') hold();
+    });
   }
   // The same in a browser, and a second chance on the phone
   document.addEventListener('visibilitychange', function () {

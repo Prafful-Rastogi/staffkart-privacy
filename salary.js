@@ -226,8 +226,8 @@
     var taken = num(input.advanceTakenThisMonth);
     var adjust = num(input.advanceAdjustThisMonth);
     // can't adjust more than what's outstanding
-    var outstandingBefore = round2(bf + taken);
-    if (adjust > outstandingBefore) adjust = outstandingBefore;
+    var outstandingBefore = Math.max(0, round2(bf + taken));
+    adjust = Math.min(Math.max(0, adjust), outstandingBefore);
     var carryForward = round2(outstandingBefore - adjust);
 
     // --- Variable pay released (earned against earlier targets, settled now) ---

@@ -1,90 +1,57 @@
 /*
- * billing.js — paid plans, bought through Google Play / the App Store using RevenueCat
- * (@revenuecat/purchases-capacitor). window.Billing
- *
- * What is on sale, its price and the sale text come from the stores and RevenueCat's current offering, so they
- * change there without an app update. Each package is named plan_something (plus_monthly, plus_lifetime):
- * the first word is the plan (Rules.PLANS). The sale text is the offering's metadata: note_en, note_hi.
- *
- * The purchase belongs to the business (RevenueCat app user id = the owner's uid = the
- * business id). After a purchase or restore the server reads the plan from RevenueCat
- * (refreshPlan) and updates businesses/{uid}.plan, so the plan can never be set
- * from the phone alone. RevenueCat's webhook keeps renewals and expiries in step.
+ * billing.js: paid plans, sold on staffkart.in through Razorpay (server/pay.js). window.Billing
+ * The phone app sells nothing and shows no plans, prices or ways to pay (Google Play's payments policy): shown() is false there.
  */
 window.Billing = (function () {
   'use strict';
-  var configuredFor = null;
-  var PERIODS = { P1M: 'a month', P1Y: 'a year' };
+  function shown() { return !Firebase.native(); }
+  // Owners can pay somewhere. Until then a free trial that is over goes on (Biz.subscription)
+  function open() { var c = window.APP_CONFIG || {}; return !!c.payOpen; }
 
-  function platform() { return (window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform()) || 'web'; }
-  function apiKey() {
-    var c = window.APP_CONFIG || {};
-    return platform() === 'ios' ? c.revenuecatIosKey : platform() === 'android' ? c.revenuecatAndroidKey : '';
+  // ---------- on the website: Razorpay, through our own service (server/pay.js) ----------
+  // What this owner may do here: { on, test }
+  async function web() {
+    if (!shown() || !(window.APP_CONFIG || {}).adminCodeUrl) return { on: false };
+    return Biz.service('/pay/status');
   }
-  // Only in the app installed from Google Play / the App Store, once its RevenueCat key is set
-  function available() { return !!(Firebase.plugin('Purchases') && Firebase.native() && apiKey()); }
-
-  async function ensureConfigured() {
-    var uid = Firebase.uid();
-    if (!uid) throw new Error('Please sign in first.');
-    var P = Firebase.plugin('Purchases');
-    if (configuredFor === uid) return P;
-    if (configuredFor) await P.logIn({ appUserID: uid });
-    else await P.configure({ apiKey: apiKey(), appUserID: uid });
-    configuredFor = uid;
-    return P;
+  var script = null;
+  function razorpay() {
+    script = script || new Promise(function (ok, fail) {
+      var s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      s.onload = ok; s.onerror = function () { script = null; s.remove(); fail(); }; document.head.appendChild(s);
+    });
+    return script;
   }
-
-  // Ask the server to read the plan from RevenueCat
-  async function syncServer() {
-    try { return await Firebase.call('refreshPlan', {}); } catch (e) { console.warn('refreshPlan', e && e.message); return null; }
-  }
-
-  // What is on sale: { note, renewing, list: [{ tier, price, per, once, productId, pkg }] }.
-  // renewing = a monthly or yearly plan of this account will charge again.
-  async function offers() {
-    var P = await ensureConfigured();
-    var cur = (await P.getOfferings()).current || {};
-    var subs = (await P.getCustomerInfo()).customerInfo.subscriptionsByProductIdentifier || {};
-    return {
-      note: (cur.metadata || {})['note_' + I18N.current()] || '',
-      renewing: Object.keys(subs).some(function (k) { return subs[k].isActive && subs[k].willRenew; }),
-      list: (cur.availablePackages || []).map(function (p) {
-        var per = p.product.subscriptionPeriod;
-        return { pkg: p, tier: p.identifier.split('_')[0], once: !per, productId: p.product.identifier.split(':')[0],
-          price: p.product.priceString, per: per ? PERIODS[per] : 'once, for life' };
-      }).filter(function (o) { return o.per && Rules.planRank(o.tier); }) // never a price without its period
-    };
-  }
-
-  // Returns { ok, message }
-  async function buy(offer) {
-    try {
-      var P = await ensureConfigured();
-      var opts = { aPackage: offer.pkg }, later = false;
-      // One subscription takes the place of another, so nobody pays for two: a bigger plan at once, for the
-      // difference in price; a smaller one when the time already paid for ends. The App Store does this itself.
-      var now = (await P.getCustomerInfo()).customerInfo.activeSubscriptions || [];
-      if (platform() === 'android' && !offer.once && now.length) {
-        later = Rules.planRank(offer.tier) <= Rules.planRank(Biz.planTier());
-        opts.storeProductChangeInfo = { oldProductIdentifier: now[0].split(':')[0], replacementMode: later ? 'DEFERRED' : 'CHARGE_PRORATED_PRICE' };
-      }
-      await P.purchasePackage(opts);
-      await syncServer();
-      return { ok: true, message: later ? 'Your new plan starts when the one you have now ends.' : 'Thank you! Your new plan is on.' };
-    } catch (e) {
-      var code = String((e && e.code) || ''); // RevenueCat's PURCHASES_ERROR_CODE
-      if (code === '1') return { ok: false, message: '' }; // closed the store's payment sheet
-      if (code === '20') return { ok: false, message: 'Payment is pending. Your plan starts as soon as it goes through.' };
-      return { ok: false, message: 'Purchase failed: ' + ((e && e.message) || 'please try again.') };
+  var DOWN = 'Could not reach the payment service. Nothing was charged. Check your internet and try again.';
+  // o: { tier, per: 'month' or 'year' }. Returns { ok, message }
+  async function payWeb(o) {
+    var r = await Biz.service('/pay/start', { tier: o.tier, per: o.per }), money = function (n) { return UI.money(n); };
+    if (r.why === 'have') return { ok: false, message: 'You already have this plan.' };
+    if (r.why === 'given') return { ok: false, message: 'You already have this plan or a bigger one until it ends. Nothing was charged.' };
+    if (r.status === 429) return { ok: false, message: 'Too many tries. Wait an hour and try again.' };
+    if (r.status !== 200) return { ok: false, message: DOWN };
+    if (r.from) { // another plan while one is running
+      var v = { a: money(r.now), b: money(r.amount), d: UI.fmtDate(Rules.localDateOf(r.from, Biz.tz())) }, y = o.per === 'year';
+      var says = r.now ? (y ? 'You pay {a} now for the time until {d}. From then on it is {b} a year.' : 'You pay {a} now for the time until {d}. From then on it is {b} a month.')
+        : (y ? 'The new plan starts on {d}. From then on it is {b} a year. Your bank may ask you to confirm with a small amount, which comes back.' : 'The new plan starts on {d}. From then on it is {b} a month. Your bank may ask you to confirm with a small amount, which comes back.');
+      if (!(await UI.confirmBox('Change your plan?', I18N.t(says, v), 'Go on'))) return { ok: false, message: '' };
     }
+    try { await razorpay(); } catch (e) { return { ok: false, message: DOWN }; }
+    var b = Biz.cache.biz || {};
+    var paid = await new Promise(function (done) {
+      new Razorpay({ key: r.key, subscription_id: r.id, name: 'StaffKart', description: Biz.planName(o.tier), prefill: { name: b.ownerName || '', email: b.ownerEmail || '', contact: b.ownerPhone || '' },
+        handler: function () { done(true); }, modal: { ondismiss: function () { done(false); } } }).open();
+    });
+    if (!paid) return { ok: false, message: '' };
+    // Razorpay can need a few seconds before it says so itself; after that its own message to the service switches the plan on
+    for (var i = 0; i < 4; i++) {
+      var now = await Biz.service('/pay/refresh');
+      if (now.next && now.next.tier === o.tier && now.next.per === o.per) return { ok: true, message: 'Your new plan starts when the one you have now ends.' };
+      if (now.tier === o.tier) return { ok: true, message: 'Thank you! Your new plan is on.' };
+      await new Promise(function (next) { setTimeout(next, 2000); });
+    }
+    return { ok: true, message: 'Payment received. Your plan shows here in a few minutes. If it does not, tap Check my payment.' };
   }
 
-  async function restore() {
-    await (await ensureConfigured()).restorePurchases();
-    var r = await syncServer();
-    return !r ? 'Could not check your plan. Please try again.' : r.tier === 'free' ? 'No plan found for this Google Play or App Store account.' : 'Your plan is back.';
-  }
-
-  return { available: available, offers: offers, buy: buy, restore: restore };
+  return { shown: shown, open: open, web: web, payWeb: payWeb };
 })();

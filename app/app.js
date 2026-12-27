@@ -124,6 +124,7 @@
   function friendlyAuthErr(e) {
     var m = String((e && (e.code || e.message)) || '').toLowerCase();
     if (m.indexOf('cancel') >= 0 || m.indexOf('12501') >= 0 || m.indexOf('popup-closed') >= 0) return '';
+    if (m.indexOf('popup-blocked') >= 0) return 'Your browser blocked the Google window. Allow pop-ups for this site and try again.';
     if (m.indexOf('too-many-requests') >= 0) return 'Too many tries. Wait a few minutes and try again.';
     // Android: the app's signing key (SHA-1) is not registered in Firebase for Google sign-in
     if (m.indexOf('developer') >= 0 || m.indexOf('10:') >= 0 || m.indexOf('28444') >= 0 || m.indexOf('no credentials available') >= 0) {
@@ -547,18 +548,18 @@
     on('#drLeave', function () { closeMenu(); go('me'); trail = trail.filter(function (t) { return t.route.indexOf('admin'); }); }); // left: Back does not lead in again
     on('#drOut', kind === 'owner' ? signOutAsk : function () { closeMenu(); doLogout(); });
     if ($('#drJobs')) Jobs.entry('#drJobs', kind === 'owner' ? row('', 'briefcase', 'Hire staff', 'Put up a job, free') : row('', 'briefcase', 'Find a job near me'), kind === 'owner' ? 'hire' : 'jobs');
-    if (kind !== 'admin') Biz.isAdmin().then(function (yes) {
+    if (kind !== 'admin' && Billing.shown()) Biz.isAdmin().then(function (yes) {
       if (!yes || !$('#drAdmin')) return;
       $('#drAdmin').innerHTML = row('id="drGoAdmin"', 'shield', 'Admin panel', 'Employers, employees, orders and prices');
       $('#drGoAdmin').addEventListener('click', Admin.open);
     }).catch(function () { /* offline: it is on the Profile screen too */ });
   }
   function ownerMenu(head, go1, tabs) {
-    var biz = Biz.cache.biz || {}, sub = Biz.subscription(biz), left = sub.ends ? Math.max(0, Math.ceil((sub.ends - Date.now()) / Biz.DAY)) : null;
+    var biz = Biz.cache.biz || {}, sub = Biz.subscription(biz), left = sub.ends && (sub.kind !== 'trial' || Billing.open()) ? Math.max(0, Math.ceil((sub.ends - Date.now()) / Biz.DAY)) : null;
     return head(biz.name || Biz.savedBizName() || 'StaffKart', biz.ownerName || Firebase.displayName()) +
-      '<button class="dr-plan" data-go="plan"' + (state.route === 'plan' ? ' aria-current="page"' : '') + '><strong>' + esc(Biz.planLabel(biz)) + '</strong><span>' +
+      (!Billing.shown() ? '' : '<button class="dr-plan" data-go="plan"' + (state.route === 'plan' ? ' aria-current="page"' : '') + '><strong>' + esc(Biz.planLabel(biz)) + '</strong><span>' +
       (Biz.locked() ? 'Ended. See plans' : left === null ? 'See plans' : left === 1 ? '1 day left' : left + ' days left') + '</span>' +
-      (sub.kind === 'trial' && left !== null ? '<progress max="30" value="' + Math.min(30, left) + '" aria-hidden="true"></progress>' : '') + '</button>' + tabs +
+      (sub.kind === 'trial' && left !== null ? '<progress max="30" value="' + Math.min(30, left) + '" aria-hidden="true"></progress>' : '') + '</button>') + tabs +
       go1('leaveInbox', 'leave', 'Leave requests', '', U.count(Biz.visiblePending().length)) + '<div id="drJobs"></div>' +
       go1('shop', 'clock', 'Shop timings and rules', 'Hours, closed days, leave, advances') +
       go1('stores', 'pin', 'Store locations and Wi-Fi') +
@@ -679,11 +680,13 @@
         var main = page.querySelector('main') || page.body;
         var h1 = main.querySelector('h1'); if (h1) h1.remove();
         $all('.site-only', main).forEach(function (el) { el.remove(); }); // website navigation
+        if (!Billing.shown()) $all('.plans', main).forEach(function (el) { el.outerHTML = '<p>This part is in the Terms on our website.</p>'; });
         box.innerHTML = main.innerHTML;
         // links between the documents open here (in place of this one); web, mail and phone links leave the app
         $all('a[href]', box).forEach(function (a) {
           var m = /^([a-z-]+)\.html(#.*)?$/.exec(a.getAttribute('href'));
-          if (m && LEGAL_TITLES[m[1]]) { a.addEventListener('click', function (ev) { ev.preventDefault(); closeModal(); openLegal(m[1]); }); }
+          if (m && m[1] === 'refunds' && !Billing.shown()) a.replaceWith(a.textContent);
+          else if (m && LEGAL_TITLES[m[1]]) { a.addEventListener('click', function (ev) { ev.preventDefault(); closeModal(); openLegal(m[1]); }); }
           else if (/^https?:/.test(a.getAttribute('href'))) { a.target = '_blank'; a.rel = 'noopener'; }
         });
       }).catch(function () {
@@ -700,7 +703,7 @@
       U.listBtn('data-legal="privacy-hi"', 'shield', 'गोपनीयता सूचना (हिंदी)', 'Privacy Notice in Hindi') +
       U.listBtn('data-legal="terms"', 'file', 'Terms of Service') +
       (forOwner ? U.listBtn('data-legal="data-processing"', 'file', 'Data processing terms', 'How StaffKart keeps your staff’s data for you') +
-        U.listBtn('data-legal="refunds"', 'receipt', 'Refunds and cancellation') : '') +
+        (Billing.shown() ? U.listBtn('data-legal="refunds"', 'receipt', 'Refunds and cancellation') : '') : '') +
       U.listBtn('data-legal="grievance"', 'help', 'Help, complaints and grievances', L.officer ? 'Grievance Officer: ' + esc(L.officer) : '') +
       U.listBtn('data-legal="licences"', 'scale', 'Open-source licences');
   }
@@ -739,7 +742,7 @@
         tab === 'upcoming' ? U.badge('Joins ' + fmtDate(e.joiningDate), 'due') :
         sd && sd.blocked ? U.badge('Paused', 'exited') : out > 0 ? U.badge('Adv ' + money(out), 'due') : '';
       var sub = tab === 'exited' && e.lastWorkingDay ? 'Left ' + fmtDate(e.lastWorkingDay) : money(e.monthlySalary) + '/mo · joined ' + fmtDate(e.joiningDate);
-      return '<button class="pay-main" data-emp="' + e.id + '" data-name="' + esc(e.name.toLowerCase()) + '">' + U.avatar(e.name, Biz.face(e.id)) +
+      return '<button class="pay-main" data-emp="' + esc(e.id) + '" data-name="' + esc(e.name.toLowerCase()) + '">' + U.avatar(e.name, Biz.face(e.id)) +
         '<span class="pay-in"><b translate="no">' + esc(e.name) + '</b><span class="small muted one-line">' + sub + '</span></span>' + badge + U.chev() + '</button>';
     }).join('');
     app.innerHTML = appbar('Staff') + '<div class="screen">' +
@@ -769,6 +772,12 @@
     var limit = Biz.staffLimit();
     if (activeCount(exceptId) < limit) return true;
     var none = Biz.locked();
+    if (!Billing.shown()) {
+      openModal(none ? 'StaffKart is paused for this shop' : 'No more staff can be added', '<p class="small" style="margin-top:0">' + (none ? 'Attendance, leave and new salaries are off. Nothing is deleted.' : 'This shop can have ' + limit + ' working staff.') + ' ' + Owner.HELP + '</p><button class="btn" id="pgNo">Close</button>', function (m) {
+        wireLegalLinks(m); $('#pgNo').addEventListener('click', closeModal);
+      });
+      return false;
+    }
     openModal(none ? 'You need a plan' : 'Your plan covers ' + limit + ' staff', '<p class="small" style="margin-top:0">' + (none ? 'Your free trial or plan has ended. Choose a plan to add staff.' : 'To add more staff, choose a bigger plan.') + '</p>' +
       '<div class="btn-row"><button class="btn ghost" id="pgNo">Not now</button><button class="btn" id="pgYes">See plans</button></div>', function () {
       $('#pgNo').addEventListener('click', closeModal);
@@ -817,7 +826,7 @@
       field('Shift ends', '<input id="fShE" type="time" value="' + esc(e.shiftEnd || sh.closeTime) + '" />') +
       '</div><div class="hint">Shop timings are ' + U.fmtHM(sh.openTime) + ' to ' + U.fmtHM(sh.closeTime) + '. Leave notice, late arrival and early exit use these hours.</div>' +
       (stores.length > 1 ? '<div class="field"><span>Can check in at</span>' + stores.map(function (st) {
-        return '<label class="row between" style="margin:8px 0"><span>' + esc(st.name) + '</span><input type="checkbox" data-store-pick="' + st.id + '"' + (myStores.indexOf(st.id) >= 0 ? ' checked' : '') + ' /></label>';
+        return '<label class="row between" style="margin:8px 0"><span>' + esc(st.name) + '</span><input type="checkbox" data-store-pick="' + esc(st.id) + '"' + (myStores.indexOf(st.id) >= 0 ? ' checked' : '') + ' /></label>';
       }).join('') + '<div class="hint">None ticked = any of your stores.</div></div>' : '') +
       '<label class="row between" style="margin:14px 0 10px"><span><strong>Track attendance in the app</strong><span class="hint" style="display:block;margin:0">Selfie and location check-in</span></span><input type="checkbox" id="fTrack"' + (tracking ? ' checked' : '') + ' /></label>' +
       '<div id="fTrackBox"' + (tracking ? '' : ' style="display:none"') + '>' +
@@ -984,7 +993,7 @@
       var dur = l.duration === 'half' ? 'Half day' : 'Full day';
       return '<div class="card" style="padding:12px 14px">' +
         '<div class="row between"><strong>' + fmtDate(l.date) + '</strong>' +
-        '<button class="icon-btn sm" data-del-leave="' + l.id + '" aria-label="Delete leave">' + U.icon('trash') + '</button></div>' +
+        '<button class="icon-btn sm" data-del-leave="' + esc(l.id) + '" aria-label="Delete leave">' + U.icon('trash') + '</button></div>' +
         '<div class="row" style="gap:8px;margin-top:4px">' + typeBadge + '<span class="small muted">' + dur + '</span></div>' +
         (l.description ? '<div class="small" style="margin-top:6px">' + esc(l.description) + '</div>' : '') +
         '</div>';
@@ -1076,7 +1085,7 @@
       kv('Mobile', e.phone || 'Not given') +
       kv('App sign-in', e.email || 'Not set') +
       kv('App attendance', e.attendanceFrom ? 'From ' + fmtDate(e.attendanceFrom) : 'Off') +
-      (Biz.cache.staff[e.id] && Biz.cache.staff[e.id].blocked ? '<div class="hint amber">Not covered by your plan: cannot check in or apply for leave. <a href="#" id="ovPlan" class="link">Upgrade</a></div>' : '') +
+      (Biz.cache.staff[e.id] && Biz.cache.staff[e.id].blocked ? (Billing.shown() ? '<div class="hint amber">Not covered by your plan: cannot check in or apply for leave. <a href="#" id="ovPlan" class="link">Upgrade</a></div>' : '<div class="hint amber">Cannot check in or apply for leave now.</div>') : '') +
       '</div>' +
       lettersCard(e) + '<div id="ovJoin"></div>' + employmentCard(e);
     $all('[data-letter]').forEach(function (b) { b.addEventListener('click', function () { letterModal(e, b.getAttribute('data-letter')); }); });
@@ -1232,7 +1241,7 @@
     var rows = hist.map(function (h, i) {
       var change = (h.prevSalary != null && h.prevSalary !== h.salary)
         ? ' <span class="small" style="color:' + (h.salary >= h.prevSalary ? 'var(--green)' : 'var(--red)') + '">(' + (h.salary >= h.prevSalary ? '+' : '−') + money(Math.abs(h.salary - h.prevSalary)) + ')</span>' : '';
-      var del = hist.length > 1 ? '<button class="icon-btn sm" data-del-rev="' + h.id + '" aria-label="Delete this revision">' + U.icon('trash') + '</button>' : '';
+      var del = hist.length > 1 ? '<button class="icon-btn sm" data-del-rev="' + esc(h.id) + '" aria-label="Delete this revision">' + U.icon('trash') + '</button>' : '';
       return '<div class="list-row"><div><strong>' + money(h.salary) + '</strong>' + change +
         '<div class="small muted">from ' + fmtDate(h.effectiveFrom) + (h.note ? ' · ' + esc(h.note) : '') + '</div></div>' + del + '</div>';
     }).join('');
@@ -1283,6 +1292,7 @@
   // ----- Calculator (also handles first-month & exit proration) -----
   function renderCalc(e, body, opts) {
     opts = opts || {};
+    if (Biz.locked() && !Billing.shown()) { body.innerHTML = Owner.PAUSED; wireLegalLinks(body); return; }
     if (Biz.locked()) {
       body.innerHTML = '<div class="card warn" id="calcLock"><strong>You need a plan</strong> <span>Your free trial or plan has ended. Choose a plan to work out salaries. Saved months are still in Payslips.</span></div><button class="btn" id="calcPlans">See plans</button>';
       $('#calcPlans').addEventListener('click', function () { go('plan'); });
@@ -1441,11 +1451,11 @@
       $('#cLeaveNote').textContent = 'Counting app attendance and leave applications…';
       counting = true; updateSave();
       countTimer = setTimeout(function () {
-        if (my !== autoToken || !body.isConnected || !counting) return;
+        if (my !== autoToken || !$('#cLeaveNote') || !counting) return;
         $('#cLeaveNote').textContent = 'Still counting app attendance (slow connection). Wait a moment, or type the leave counts below to save with them.';
       }, COUNT_WAIT_MS);
       Biz.evaluate(e, Biz.cache.staff[e.id], period.periodStart, period.periodEnd).then(function (res) {
-        if (my !== autoToken || !body.isConnected || editing) return;
+        if (my !== autoToken || !$('#cLeaveNote') || editing) return;
         clearTimeout(countTimer); counting = false; updateSave();
         setCounts(res.counts);
         var st = res.stats, bits = []; undecided = st.decide;
@@ -1461,7 +1471,7 @@
           (st.decide ? ' <strong>' + noOutText(st.decide) + '</strong>' : '') + ' <span>' + (Rules.lateRuleOn(Biz.settings(), period.periodEnd) ? 'Half days for coming late are counted as informed leave.' : 'Coming late does not cut pay.') + '</span> <span>You can change any day in Days → Calendar.</span>';
         recalc();
       }).catch(function (err) {
-        if (my !== autoToken || !body.isConnected) return;
+        if (my !== autoToken || !$('#cLeaveNote')) return;
         clearTimeout(countTimer); counting = false; unread = true; updateSave();
         $('#cLeaveNote').innerHTML = 'Could not read app attendance (' + esc(U.errText(err)) + '). Save is off until it is counted: ' +
           '<button type="button" class="link" id="cRetry" style="background:none;border:0;padding:0;font:inherit">Try again</button> when the phone is online, or type the leave counts below to save with them.';
@@ -1552,9 +1562,10 @@
 
     // wiring
     $('#cMonth').addEventListener('change', function () {
-      if (this.value) { $('#cPay').value = payDateForSalaryMonth(this.value, e.payableDay); syncPeriodAndWorked(true); targetNote(); recalc(); }
+      if (isMonth(this.value)) { $('#cPay').value = payDateForSalaryMonth(this.value, e.payableDay); syncPeriodAndWorked(true); targetNote(); recalc(); }
     });
     $('#cPay').addEventListener('change', function () {
+      if (!this.value) this.value = defPay; // cleared: there is no salary without a pay date
       if ($('#cMonth')) $('#cMonth').value = salaryMonthForPayDate(this.value); // keep month in sync
       syncPeriodAndWorked(true); targetNote(); recalc();
     });
@@ -1675,7 +1686,7 @@
     var rows = items.length ? items.map(function (it) {
       return '<div class="list-row"><div style="min-width:0"><div>' + esc(it.note) + '</div><div class="small muted">' + esc(fmtDate(it.date)) + '</div></div>' +
         '<div class="row" style="gap:6px;flex-shrink:0"><span class="amt ' + (it.given ? 'deduct' : 'earn') + '">' + (it.given ? '+ ' : '− ') + money(it.amount) + '</span>' +
-        (it.given ? '<button class="icon-btn sm" data-del-adv="' + it.id + '" aria-label="Delete advance">' + U.icon('trash') + '</button>' : '') + '</div></div>';
+        (it.given ? '<button class="icon-btn sm" data-del-adv="' + esc(it.id) + '" aria-label="Delete advance">' + U.icon('trash') + '</button>' : '') + '</div></div>';
     }).join('') : '<div class="empty small">No advances given.</div>';
     body.innerHTML = '<div class="card hero" id="aSummary"><div class="small">Still to recover</div><div class="big-num" id="aOwed">' + money(out) + '</div>' +
       '<div class="meter" style="margin-top:12px"><span style="width:' + pct + '%"></span></div>' +
@@ -1687,6 +1698,9 @@
     $('#aAdd').addEventListener('click', function () { advanceModal(e, function () { renderEmp(); }); });
     $all('[data-del-adv]').forEach(function (b) {
       b.addEventListener('click', function () {
+        var id = b.getAttribute('data-del-adv'), a = e.advances.filter(function (x) { return x.id === id; })[0];
+        // Cut from a saved salary already: without it the books would say the shop owes them that money
+        if (a && Store.advanceOutstanding(e) < +a.amount) return toast('This advance is already cut from a saved salary. Delete that salary first.');
         if (confirm(I18N.t('Delete this advance entry?'))) { Store.deleteAdvance(e.id, b.getAttribute('data-del-adv')); renderEmp(); }
       });
     });
@@ -1726,7 +1740,7 @@
     body.innerHTML = months.map(function (m) {
       var net = m.withheld ? 0 : (m.netPay || 0);
       var tag = m.withheld ? '<span class="badge exited">Withheld</span>' : '';
-      return '<div class="card" data-month="' + m.id + '">' +
+      return '<div class="card" data-month="' + esc(m.id) + '">' +
         '<div class="row between"><strong>' + monthLabel(salaryMonthForPayDate(m.payDate)) + ' salary</strong>' + (m.withheld ? '<span class="badge exited">Withheld</span>' : paidBadge(m.paidStatus)) + '</div>' +
         '<div class="small muted">' + fmtDate(m.periodStart) + ' → ' + fmtDate(m.periodEnd) + ' · paid ' + fmtDate(m.payDate) + ' · ' + daysOf(m) + ' days' + (m.monthlySalary != null ? ' · ' + money(m.monthlySalary) + '/mo' : '') + '</div>' +
         '<div class="row between" style="margin-top:8px"><span class="muted small">Net payable</span><span class="net amt earn" style="font-size:18px;font-weight:700">' + money(net) + '</span></div>' +
@@ -1734,9 +1748,9 @@
         (m.variablePay > 0 ? '<div class="small muted">Variable: ' + money(m.variableEarned != null ? m.variableEarned : Salary.variableEarned(m.variablePay, m.targetPct)) +
           ' earned at ' + (m.targetPct != null ? m.targetPct : 0) + '% of target · ' + (m.variablePaidOut ? 'paid out' : 'set aside') + '</div>' : '') +
         (m.variablePayout > 0 ? '<div class="small muted">Includes ' + money(m.variablePayout) + ' variable pay released with the final salary</div>' : '') +
-        '<label class="field" style="margin:10px 0 0"><span>Mark as</span><select data-paid="' + m.id + '">' +
+        '<label class="field" style="margin:10px 0 0"><span>Mark as</span><select data-paid="' + esc(m.id) + '">' +
         PAID_STATES.map(function (s) { return '<option' + (normPaid(m.paidStatus) === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label>' +
-        '<div class="btn-row" style="margin-top:10px"><button class="btn secondary sm" data-slip="' + m.id + '">' + U.icon('download') + 'Payslip</button><button class="btn ghost sm" data-edit="' + m.id + '">Edit</button><button class="btn ghost sm" data-del="' + m.id + '">Delete</button></div>' +
+        '<div class="btn-row" style="margin-top:10px"><button class="btn secondary sm" data-slip="' + esc(m.id) + '">' + U.icon('download') + 'Payslip</button><button class="btn ghost sm" data-edit="' + esc(m.id) + '">Edit</button><button class="btn ghost sm" data-del="' + esc(m.id) + '">Delete</button></div>' +
         '</div>';
     }).join('');
     $all('[data-paid]').forEach(function (sel) {
@@ -1841,7 +1855,7 @@
     var notes = e.notes || [];
     var list = notes.length ? notes.map(function (n) {
       return '<div class="note"><div class="row between"><div class="ts">' + stamp(n.ts) + '</div>' +
-        '<button class="icon-btn sm" data-del-note="' + n.id + '" aria-label="Delete note">' + U.icon('trash') + '</button></div>' + esc(n.text) + '</div>';
+        '<button class="icon-btn sm" data-del-note="' + esc(n.id) + '" aria-label="Delete note">' + U.icon('trash') + '</button></div>' + esc(n.text) + '</div>';
     }).join('') : U.empty('note', 'No notes yet');
     body.innerHTML =
       '<div class="card"><label class="field"><span>Add status update / note</span><textarea id="nText" placeholder="e.g. Took 1 informed leave on 12th, advance 2000 given"></textarea></label><button class="btn" id="nAdd">Add note</button></div>' +
@@ -1950,11 +1964,16 @@
       '<div class="err" id="rjErr"></div>' +
       '<div class="btn-row"><button class="btn ghost" id="rjCancel">Cancel</button><button class="btn" id="rjSave">Save</button></div>',
       function () {
+        var warned = false;
         $('#rjCancel').addEventListener('click', closeModal);
         $('#rjSave').addEventListener('click', function () {
           var d = $('#rjDate').value;
           if (!d) { $('#rjErr').textContent = 'Pick the date they start again.'; return; }
           if (e.lastWorkingDay && d <= e.lastWorkingDay) { $('#rjErr').textContent = 'Pick a date after their last working day, ' + fmtDate(e.lastWorkingDay) + '.'; return; }
+          // Their last days are paid by the old dates: worked out after this, those days would be missing
+          if (!warned && e.lastWorkingDay && !(e.months || []).some(function (m) { return Salary.isFinalPay(e.lastWorkingDay, m.payDate); })) {
+            warned = true; $('#rjErr').textContent = 'Their final salary is not saved yet. Save it first in the Salary tab, or press Save again to go on without it.'; return;
+          }
           var emp = Store.rejoinEmployee(e.id, d);
           Biz.clearResignation(e.id);
           // app attendance (if on) counts from the new joining date, not the gap before it
@@ -1978,12 +1997,12 @@
       '<div class="screen">' +
       '<div class="card"><div class="row"><div class="avatar">' + esc(initials(biz.name || Firebase.displayName() || '?')) + '</div>' +
       '<div style="min-width:0;flex:1"><div class="choice-title">' + esc(biz.name || 'Your business') + '</div><div class="small muted one-line">' + esc(accountLabel()) + '</div></div>' +
-      U.badge(plan, kind === 'ended' ? 'exited' : kind === 'trial' ? 'blue' : 'active') + '</div>' +
+      (Billing.shown() ? U.badge(plan, kind === 'ended' ? 'exited' : kind === 'trial' ? 'blue' : 'active') : '') + '</div>' +
       '<div class="hint" style="margin-top:12px">Your salary book is backed up to your private cloud account and syncs across your devices.</div></div>' +
       '<h2 class="section">Business</h2><div class="card list">' +
       U.listBtn('data-go="shop"', 'clock', 'Shop timings, closed days &amp; leave rules') +
       U.listBtn('data-go="stores"', 'pin', 'Store locations (' + Biz.cache.stores.length + ')') +
-      U.listBtn('data-go="plan"', 'crown', 'Plan: ' + plan, 'See plans') +
+      (Billing.shown() ? U.listBtn('data-go="plan"', 'crown', 'Plan: ' + plan, 'See plans') : '') +
       U.listBtn('id="sRules"', 'book', 'How salary is calculated', 'Rules, examples and a PDF to share') +
       '</div>' +
       '<h2 class="section">Staff app</h2><div class="card">' +
@@ -2787,6 +2806,7 @@
   }
 
   // ================= SALARY: one month, everyone =================
+  function isMonth(v) { return /^20\d\d-(0[1-9]|1[0-2])$/.test(v); }
   function monthPlus(ym, n) { var p = ym.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1 + n, 1)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); }
   function netOf(m) { return m.withheld ? 0 : (m.netPay || 0); }
   function savedTotal(ym) {
@@ -2806,7 +2826,9 @@
     wireBar();
     if (!emps.length) return $('[data-act="add"]').addEventListener('click', addStaff);
     var pick = $('#pMonth'), show = function (m) { state.payrollMonth = m; state.payrollFilter = null; renderPayroll(); };
-    pick.addEventListener('change', function () { if (this.value) show(this.value); });
+    // Safari and Firefox on a computer have no month picker, only a text box: it is shown there, and only a real month counts
+    if (pick.type !== 'month') { pick.placeholder = 'YYYY-MM'; pick.parentNode.classList.add('typed'); }
+    pick.addEventListener('change', function () { if (isMonth(this.value) && this.value <= todayISO().slice(0, 7)) show(this.value); else this.value = ym; });
     pick.addEventListener('click', function () { if (this.showPicker) try { this.showPicker(); } catch (e) { /* opens by itself */ } });
     function months(total) {
       var list = [], fresh = !drawn('pay' + end);
@@ -3017,7 +3039,7 @@
   var OWNER_ROUTES = {
     list: function () { Owner.renderHome(); }, staff: renderStaffList, empForm: renderEmpForm, emp: renderEmp, settings: renderSettings, rules: renderRules, payroll: renderPayroll, slip: renderSlip,
     leaveInbox: function () { Owner.renderInbox(); }, today: function () { Owner.renderToday(); }, asks: function () { Owner.renderAsks(); }, shop: function () { Owner.renderShop(); },
-    stores: function () { Owner.renderStores(); }, plan: function () { Owner.renderPlan(); }
+    stores: function () { Owner.renderStores(); }, plan: function () { if (Billing.shown()) return Owner.renderPlan(); state.route = 'list'; Owner.renderHome(); }
   };
   var STAFF_ROUTES = {
     staffHome: function () { Staff.renderHome(); }, staffLeaves: function () { Staff.renderMyLeaves(); },
@@ -3054,6 +3076,7 @@
     if (r === 'lock') return renderLock();
     if (r === 'me') return renderMe();
     if (r === 'account') return renderAccount();
+    if (/^admin/.test(r) && !Billing.shown()) r = ''; // orders, plans and prices: only on admin.staffkart.in
     if (r === 'admin') return Admin.render(); // any side: the admin may have no business
     if (r === 'adminShop') return Admin.renderShop();
     if (r === 'adminStaff') return Admin.renderPerson();

@@ -86,7 +86,7 @@ window.Owner = (function () {
       U.field('Address', '<input id="suAddr" maxlength="200" autocomplete="street-address" placeholder="Shop number, market, area" />') +
       U.field('Google Maps link', '<input id="suMaps" inputmode="url" placeholder="Paste the link here" />', 'Open your shop in Google Maps, tap Share, then Copy link, and paste it here. Later, this will help you build your business better.') +
       U.field('Number of staff', '<input id="suCount" type="number" inputmode="numeric" min="0" value="' + (hasBook || '') + '" placeholder="e.g. 5" />',
-        'The first 30 days are free. After that, choose a plan.') +
+        (Billing.shown() ? 'The first 30 days are free. After that, choose a plan.' : '')) +
       '</details>' +
       (hasBook ? '<div class="hint">Your ' + hasBook + ' existing employee' + (hasBook === 1 ? '' : 's') + ' and all salary history stay as they are.</div>' : '') +
       (Biz.ctx().profile ? '<div class="card warn">One account is either staff or a business. Registering a business removes the staff details you gave (address, past jobs, letters and resume).</div>' : '') +
@@ -287,12 +287,12 @@ window.Owner = (function () {
     var sub = Biz.subscription(biz || {}), left = sub.kind === 'trial' && sub.ends ? Math.ceil((sub.ends - Date.now()) / Biz.DAY) : null;
     var limit = Biz.staffLimit(), active = staff.filter(function (e) { return e.status !== 'exited'; }).length;
     if (Biz.locked()) {
-      out += '<div class="card warn" id="hPlan"><strong>' + ((biz.plan || {}).source === 'trial' ? 'Your free trial has ended.' : 'Your plan has ended.') +
+      out += !Billing.shown() ? PAUSED : '<div class="card warn" id="hPlan"><strong>' + ((biz.plan || {}).source === 'trial' ? 'Your free trial has ended.' : 'Your plan has ended.') +
         '</strong> <span>Your staff cannot mark attendance or apply for leave until you have a plan. Nothing is deleted.</span> <span class="link">See plans</span></div>';
-    } else if (left != null && left <= 7) {
+    } else if (left != null && left <= 7 && Billing.open() && Billing.shown()) {
       out += '<div class="card" id="hPlan"><strong>' + (left === 1 ? 'Your free trial ends in 1 day.' : 'Your free trial ends in ' + left + ' days.') + '</strong> <span class="link">See plans</span></div>';
     } else if (biz && active > limit) { // the plan is known only once the business has loaded
-      out += '<div class="card warn" id="hPlan"><strong>Your plan covers ' + limit + ' staff.</strong> ' + (active - limit) + ' more staff cannot mark attendance or apply for leave until you upgrade. <span class="link">See plans</span></div>';
+      out += !Billing.shown() ? '<div class="card warn"><strong>' + (active - limit) + ' staff cannot mark attendance or apply for leave.</strong> <span>Nothing is deleted.</span> ' + HELP + '</div>' : '<div class="card warn" id="hPlan"><strong>Your plan covers ' + limit + ' staff.</strong> ' + (active - limit) + ' more staff cannot mark attendance or apply for leave until you upgrade. <span class="link">See plans</span></div>';
     }
     if (c.storesLoaded && !c.stores.length) out += '<div class="card warn" id="hStores"><div class="row" style="align-items:flex-start">' + U.icon('pin') + '<div><strong>Add your shop location</strong> so staff can check in. <span class="link">Set up</span></div></div></div>';
     out += staff.length ? '<section class="floor" id="hToday" aria-label="Who is at work">' + floor() + '</section>'
@@ -320,7 +320,7 @@ window.Owner = (function () {
     app.innerHTML = U.appbar((biz && biz.name) || Biz.savedBizName() || 'StaffKart', { sub: U.dayText() }) + '<div class="screen home">' + out + '</div>';
 
     var g = function (id, route) { var el = $(id); if (el) el.addEventListener('click', function () { A().go(route); }); };
-    g('#hAll', 'today'); g('#hMore', 'today'); g('#hPlan', 'plan'); g('#hStores', 'stores');
+    g('#hAll', 'today'); g('#hMore', 'today'); g('#hPlan', 'plan'); A().wireLegalLinks(app); g('#hStores', 'stores');
     $all('[data-go]', app).forEach(function (b) { b.addEventListener('click', function () { A().go(b.getAttribute('data-go')); }); });
     if ($('[data-act="add"]', app)) $('[data-act="add"]', app).addEventListener('click', function () { A().addStaff(); });
     $all('[data-every]').forEach(function (b) {
@@ -379,7 +379,7 @@ window.Owner = (function () {
   // Share → Copy link in Google Maps gives maps.app.goo.gl/… (sometimes with the shop's name in front).
   // Returns the link, '' when nothing was typed, or null when it isn't a Google Maps link.
   // Same check as mapsUrl in firestore.rules.
-  var MAPS_RE = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|share\.google|(www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)([\/?]\S*)?$/;
+  var MAPS_RE = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|share\.google|(www\.)?google\.(com|co\.[a-z]{2}|com\.[a-z]{2}|[a-z]{2})\/maps|maps\.google\.(com|co\.[a-z]{2}|com\.[a-z]{2}|[a-z]{2}))([\/?]\S*)?$/;
   function mapsLink(text) {
     var t = String(text || '').trim(), m = t.match(/https:\/\/\S+/);
     if (!t) return '';
@@ -478,8 +478,8 @@ window.Owner = (function () {
       var direct = a.field === 'name' || a.field === 'phone';
       return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><strong>' + esc(askTitle(a)) + '</strong>' + askText(a) +
         '<div class="btn-row" style="margin-top:8px">' + (a.field === 'slip' ? slipButtons(a, ' sm') + '</div></div>' :
-        '<button class="btn no sm" data-ask-decline="' + a.id + '">Say no</button>' +
-        (direct ? '<button class="btn sm" data-ask-apply="' + a.id + '">Accept</button>' : a.field === 'day' ? '<button class="btn sm" data-ask-day="' + a.id + '">Open the day</button>' : '<button class="btn sm secondary" data-ask-edit="' + a.id + '">Edit record</button><button class="btn sm" data-ask-done="' + a.id + '">Mark done</button>') + '</div></div>');
+        '<button class="btn no sm" data-ask-decline="' + esc(a.id) + '">Say no</button>' +
+        (direct ? '<button class="btn sm" data-ask-apply="' + esc(a.id) + '">Accept</button>' : a.field === 'day' ? '<button class="btn sm" data-ask-day="' + esc(a.id) + '">Open the day</button>' : '<button class="btn sm secondary" data-ask-edit="' + esc(a.id) + '">Edit record</button><button class="btn sm" data-ask-done="' + esc(a.id) + '">Mark done</button>') + '</div></div>');
     }).join('') + '<div class="hint">Staff have the right to ask for their details to be corrected. They see your answer in the app.</div></div>';
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -613,16 +613,16 @@ window.Owner = (function () {
     var lateTxt = penaltyBadges(l, v);
     var actions = '';
     if (l.status === 'pending') {
-      actions = '<div class="btn-row"><button class="btn no sm" data-lv-reject="' + l.id + '">Say no</button><button class="btn sm" data-lv-approve="' + l.id + '">Accept</button></div>';
+      actions = '<div class="btn-row"><button class="btn no sm" data-lv-reject="' + esc(l.id) + '">Say no</button><button class="btn sm" data-lv-approve="' + esc(l.id) + '">Accept</button></div>';
     } else if (l.status === 'approved' && l.from >= Biz.today()) {
-      actions = '<div class="btn-row"><button class="btn no sm" data-lv-reject="' + l.id + '">Say no instead</button><button class="btn ghost sm" data-lv-cancel="' + l.id + '">Cancel leave</button></div>';
+      actions = '<div class="btn-row"><button class="btn no sm" data-lv-reject="' + esc(l.id) + '">Say no instead</button><button class="btn ghost sm" data-lv-cancel="' + esc(l.id) + '">Cancel leave</button></div>';
     } else if (l.status === 'rejected') {
-      actions = '<div class="btn-row"><button class="btn ghost sm" data-lv-approve="' + l.id + '">Accept instead</button></div>';
+      actions = '<div class="btn-row"><button class="btn ghost sm" data-lv-approve="' + esc(l.id) + '">Accept instead</button></div>';
     }
     if ((v.late || v.over.length) && !l.waived && l.status !== 'cancelled') {
-      actions += '<button class="btn ghost sm" data-lv-waive="' + l.id + '" style="width:auto;margin-top:6px">' + (v.late ? (v.over.length ? 'Count as informed' : 'Waive late penalty') : 'Allow it (count as informed)') + '</button>';
+      actions += '<button class="btn ghost sm" data-lv-waive="' + esc(l.id) + '" style="width:auto;margin-top:6px">' + (v.late ? (v.over.length ? 'Count as informed' : 'Waive late penalty') : 'Allow it (count as informed)') + '</button>';
     }
-    return '<div class="card leave" data-leave="' + l.id + '">' +
+    return '<div class="card leave" data-leave="' + esc(l.id) + '">' +
       '<div class="row between"><strong>' + esc(opts.showName === false ? CATEGORY[l.category] || 'Leave' : l.staffName || staffFor(l.empId).name || 'Staff') + '</strong>' + statusBadge(l) + '</div>' +
       '<div class="small" style="margin-top:2px">' + esc(datesText(l)) + (opts.showName === false ? '' : ' · ' + esc(CATEGORY[l.category] || 'Leave')) + '</div>' +
       (l.reason ? '<div class="small quote">“' + esc(l.reason) + '”</div>' : '') +
@@ -720,7 +720,7 @@ window.Owner = (function () {
     var c = Biz.cache, t = Biz.today(), tz = Biz.tz(), a = c.today[s.id] || {}, sh = Rules.shiftOf(s.doc, Biz.settings());
     var mine = leavesOn(t).filter(function (l) { return l.empId === s.id; }), leave = mine[0];
     var is = function (k, line, cls, small, lateMin) { return { k: k, line: line, cls: cls, small: small, lateMin: lateMin || 0 }; };
-    if (s.doc.blocked) return is('away', 'Paused (not covered by your plan)', 'muted', 'Paused');
+    if (s.doc.blocked) return is('away', Billing.shown() ? 'Paused (not covered by your plan)' : 'Paused', 'muted', 'Paused');
     if (a.ownerStatus) {
       var label = (Rules.OVERRIDES[a.ownerStatus] || {}).label;
       return is(a.ownerStatus === 'present' ? 'in' : 'away', 'Corrected by you: ' + label, 'muted', SET_TO[a.ownerStatus] || 'Leave');
@@ -1231,11 +1231,11 @@ window.Owner = (function () {
     app.innerHTML = U.appbar('Store locations', { back: true }) + '<div class="screen">' +
       '<p class="small muted" style="margin-top:0">Staff can check in and out only inside these circles. One business can have several stores; choose each person’s stores in their Edit screen.</p>' +
       (list.length ? list.map(function (s) {
-        return '<div class="card store" data-store="' + s.id + '"><div class="row between"><strong>' + esc(s.name) + '</strong>' + (s.active === false ? U.badge('Off', 'exited') : U.badge(s.radius + ' m', 'active')) + '</div>' +
+        return '<div class="card store" data-store="' + esc(s.id) + '"><div class="row between"><strong>' + esc(s.name) + '</strong>' + (s.active === false ? U.badge('Off', 'exited') : U.badge(s.radius + ' m', 'active')) + '</div>' +
           (s.address ? '<div class="small muted">' + esc(s.address) + '</div>' : '') +
           '<div class="small muted">' + s.lat.toFixed(5) + ', ' + s.lng.toFixed(5) + '</div>' +
           '<div class="list-row"><span class="small">Shop Wi-Fi<br>' + ((s.wifi || []).length ? '<strong translate="no">' + esc(s.wifiName || '') + '</strong>' : '<span class="muted">Not added</span>') + '</span>' +
-          '<button class="btn ghost sm" style="width:auto" data-wf="' + s.id + '">' + ((s.wifi || []).length ? 'Change' : 'Add shop Wi-Fi') + '</button></div></div>';
+          '<button class="btn ghost sm" style="width:auto" data-wf="' + esc(s.id) + '">' + ((s.wifi || []).length ? 'Change' : 'Add shop Wi-Fi') + '</button></div></div>';
       }).join('') : U.empty('pin', 'No store yet', 'Stand inside your shop and add it.')) +
       '<button class="btn" id="stAdd">' + U.icon('plus') + 'Add store</button></div>';
     A().wireBar();
@@ -1333,108 +1333,106 @@ window.Owner = (function () {
     ['What happens when my free trial or plan ends?', 'Your staff cannot mark attendance or apply for leave, and you cannot add staff or work out new salaries, until you choose a plan. Nothing is deleted: you can still see and download everything. Those days do not count as absences.'],
     ['Do my staff pay?', 'No. The staff app is free for your staff.']
   ];
+  // In the phone app, instead of anything about plans
+  var HELP = '<a href="#" class="link" data-legal="grievance">Get help</a>';
+  var PAUSED = '<div class="card warn" id="shopPaused"><strong>StaffKart is paused for this shop.</strong> <span>Attendance, leave and new salaries are off. Nothing is deleted.</span> ' + HELP + '</div>';
   function ticks(list) {
     return '<ul class="ticks">' + list.map(function (t) { return '<li>' + U.icon('check') + '<span>' + t + '</span></li>'; }).join('') + '</ul>';
+  }
+  var FOOT = '<div class="save-bar" id="plFoot" hidden><div class="err" id="plErr" role="alert"></div><button class="btn" id="plBuy"></button></div>';
+  // On the website: end the subscription, or look again for a payment that does not show yet
+  function wireWeb(web, renews, exp) {
+    $('#plWeb').innerHTML = (web.test ? '<div class="card warn small" id="plTest">Test mode: no real money is taken.</div>' : '') +
+      '<div class="card list">' + (renews ? U.listBtn('id="plStop"', 'payroll', 'Cancel subscription', 'The plan stays until the time you paid for ends') : '') +
+      U.listBtn('id="plCheck"', 'refresh', 'Check my payment', 'You paid, but the plan does not show') + '</div>';
+    var ask = function (path, done) { return Biz.service(path).then(function (r) { U.toast(r.status === 200 ? done : 'Could not reach the payment service. Try again.'); }); };
+    $('#plCheck').addEventListener('click', function () { ask('/pay/refresh', 'Checked. This is your plan now.'); });
+    if (renews) $('#plStop').addEventListener('click', function () {
+      U.confirmBox('Cancel your subscription?', I18N.t('Nothing more is charged. Your plan stays until {d}.', { d: U.fmtDate(Rules.localDateOf(exp, Biz.tz())) }), 'Cancel subscription', true, 'Keep it')
+        .then(function (yes) { if (yes) ask('/pay/cancel', 'Your subscription is cancelled.'); });
+    });
   }
   function renderPlan() {
     var app = $('#app'), biz = Biz.cache.biz || {}, plan = biz.plan || {}, sub = Biz.subscription(biz), tier = sub.tier, exp = sub.ends;
     var active = Store.listEmployees().filter(function (e) { return e.status !== 'exited'; }).length;
-    var limit = Biz.staffLimit(), trial = sub.kind === 'trial', ended = sub.kind === 'ended', bought = sub.kind === 'paid' && plan.source === 'revenuecat';
-    var now = { tier: tier, productId: bought && plan.productId, changes: trial || (sub.kind === 'paid' && !!exp) };
+    var limit = Biz.staffLimit(), trial = sub.kind === 'trial', ended = sub.kind === 'ended', rzp = sub.kind === 'paid' && plan.source === 'razorpay';
+    var now = { tier: tier, trial: trial, productId: rzp && !plan.failed && plan.productId, changes: trial || (sub.kind === 'paid' && !!exp) };
     app.innerHTML = U.appbar('Plans', { back: true }) + '<div class="screen">' +
       '<div class="card hero"><div class="small">Your plan</div><div class="plan-now">' + Biz.planLabel(biz) + '</div>' +
       (exp ? '<div class="small">' + (ended ? 'Ended on' : trial ? 'Free until' : plan.willRenew ? 'Renews on' : 'Ends on') + ' ' + esc(U.fmtDate(Rules.localDateOf(exp, Biz.tz()))) + '.</div>' : '') +
-      (bought && !exp ? '<div class="small">Yours for life.</div>' : '') +
+      (plan.next && sub.kind === 'paid' ? '<div class="small">Then: ' + Biz.planName(plan.next.tier) + '</div>' : '') +
       (sub.kind === 'given' ? '<div class="small">Given by the app team.</div>' : '') +
       (limit === Infinity || ended ? '<div class="small">' + active + ' staff</div>'
         : '<progress value="' + active + '" max="' + limit + '" aria-label="Working staff"></progress><div class="small">' + active + ' of ' + limit + ' staff</div>') + '</div>' +
       (ended ? '<div class="card warn small">Your staff cannot mark attendance or apply for leave until you have a plan. Nothing is deleted.</div>'
         : active > limit ? '<div class="card warn small">' + (active - limit) + ' more staff cannot mark attendance or apply for leave until you upgrade.</div>' : '') +
+      (rzp && plan.failed ? '<div class="card warn small" id="plFailed">Your last payment did not go through. Razorpay tries again for up to 3 days. Check your UPI app or card, or choose your plan again below.</div>' : '') +
       '<div id="plOffers">' + U.skel() + '</div>' +
       '<h2 class="section">In every plan</h2><div class="card">' + ticks(FEATURES) + '</div>' +
       '<h2 class="section">Questions</h2><div class="card list">' + QUESTIONS.map(function (q) {
         return '<details><summary>' + q[0] + U.chev() + '</summary><p class="small">' + q[1] + '</p></details>';
       }).join('') + '</div>' +
-      (Billing.available() ? '<div class="card list">' + U.listBtn('id="plManage"', 'payroll', 'Manage subscription', 'Change or cancel it') +
-        U.listBtn('id="plRestore"', 'refresh', 'Restore purchase', 'Bought on another phone, or installed again') + '</div>' +
-        '<div class="save-bar" id="plFoot" hidden><div class="err" id="plErr" role="alert"></div><button class="btn" id="plBuy"></button></div>' : '') +
+      '<div id="plWeb"></div>' + FOOT +
       '</div>';
     A().wireBar();
-    if (!Billing.available()) {
-      // Without the prices (no internet) the plans still show
-      Biz.planPrices().catch(function () { return null; }).then(onRoute('plan', function (p) { $('#plOffers').innerHTML = planPick() + extraCard(p); wirePlans(null, now, p); wireExtra(); }));
-    }
-    if (Billing.available()) {
-      Billing.offers().then(onRoute('plan', function (r) { $('#plOffers').innerHTML = planPick(); wirePlans(r, now); }),
-        onRoute('plan', function () { $('#plOffers').innerHTML = '<div class="card empty small">Could not load the plans. Check your internet and open this screen again.</div>'; }));
-      $('#plManage').addEventListener('click', function () {
-        var ios = window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios';
-        window.open(ios ? 'https://apps.apple.com/account/subscriptions'
-          : 'https://play.google.com/store/account/subscriptions?package=com.prafful.staffkart', '_blank');
-      });
-      $('#plRestore').addEventListener('click', function () {
-        Billing.restore().then(U.toast).catch(function (e) { U.toast(U.errText(e)); });
-      });
-    }
+    // Without the prices (no internet) the plans still show
+    Promise.all([Biz.planPrices().catch(function () { return null; }), Billing.web()]).then(onRoute('plan', function (r) {
+      var web = r[0] && r[1].on ? r[1] : null;
+      $('#plOffers').innerHTML = planPick() + extraCard(r[0]); wirePlans(now, r[0], web); wireExtra(); if (web) wireWeb(web, rzp && (plan.willRenew || plan.failed), exp);
+    }));
   }
-  // The owner says how many staff they have and sees only the plans that cover them. r = what the store sells now
-  // (Billing.offers), or null before plans are on sale (then `prices` = Biz.planPrices, or null). Whoever has a
-  // plan for life, or one given by the app team, is shown only the bigger ones.
+  // The owner says how many staff they have and sees only the plans that cover them. prices = Biz.planPrices, or null; web = they
+  // can pay here (Billing.web). Whoever has a plan for life, or one given by the app team, is shown only the bigger ones.
   var pick = { crew: 0, per: '', tier: '' }; // kept while the app is open, so a live redraw does not undo a choice
-  var PER = { 'a month': 'Monthly', 'a year': 'Yearly', 'once, for life': 'For life' };
+  var PER = { 'a month': 'Monthly', 'a year': 'Yearly' };
   function planPick() { return '<h2 class="section">Choose a plan</h2><div id="plPick"></div>'; }
-  function wirePlans(r, now, prices) {
+  function wirePlans(now, prices, web) {
     var box = $('#plPick'), foot = $('#plFoot');
     var of = function (tier, per, price, each, note) { return { tier: tier, per: per, price: price, each: each, note: note }; };
     var each = function (total, tier) { return total && isFinite(Rules.PLANS[tier]) ? U.money(Math.round(total / Rules.PLANS[tier])) : ''; };
-    var items = (r ? r.list.map(function (o, i) {
-      var n = o.once || !/^₹/.test(o.price) ? 0 : o.pkg.product.price / (o.per === 'a year' ? 12 : 1);
-      return Object.assign(of(o.tier, o.per, o.price, each(n, o.tier)), { i: i, mine: now.changes && o.productId === now.productId });
-    }) : [].concat.apply([], Object.keys(Rules.PRICES).map(function (t) {
+    var gross = function (n) { return U.money(Math.round(n * (prices.gst ? 1.18 : 1))); }; // as in server/pay.js
+    var items = [].concat.apply([], Object.keys(Rules.PRICES).map(function (t) {
       var p = prices && prices[t]; if (!p) return [of(t, 'a month', '')];
-      return [of(t, 'a month', U.money(p.m), each(p.m, t)), of(t, 'a year', U.money(p.y), each(p.y / 12, t), p.m * 12 > p.y ? 'you save ' + U.money(p.m * 12 - p.y) : '')];
-    }))).filter(function (o) { return now.changes || Rules.planRank(o.tier) > Rules.planRank(now.tier); })
+      return [[of(t, 'a month', U.money(p.m), each(p.m, t)), 'month', p.m], [of(t, 'a year', U.money(p.y), each(p.y / 12, t), p.m * 12 > p.y ? 'you save ' + U.money(p.m * 12 - p.y) : ''), 'year', p.y]]
+        .map(function (x) { return Object.assign(x[0], { web: x[1], total: gross(x[2]), mine: now.changes && now.productId === t + '_' + x[1] }); });
+    })).filter(function (o) { return now.changes || Rules.planRank(o.tier) > Rules.planRank(now.tier); })
       .sort(function (a, b) { return Rules.planRank(a.tier) - Rules.planRank(b.tier); });
     if (!items.length) { box.previousElementSibling.remove(); box.remove(); return; }
     var pers = Object.keys(PER).filter(function (p) { return items.some(function (o) { return o.per === p; }); }), chosen = null;
     if (pers.indexOf(pick.per) < 0) pick.per = pers[0];
     var active = Store.listEmployees().filter(function (e) { return e.status !== 'exited'; }).length;
     pick.crew = Math.min(50, Math.max(pick.crew, active, 1));
-    box.innerHTML = (r && r.note ? '<div class="card ok small" translate="no">' + esc(r.note) + '</div>' : '') +
-      (r && r.renewing && now.productId && !now.changes ? '<div class="card warn small">You no longer need your subscription. Cancel it under Manage subscription, or it keeps charging you.</div>' : '') +
-      '<div class="card"><label for="plCrew" class="row between"><strong>How many staff do you have?</strong><b class="crew" id="plCrewN"></b></label><input type="range" id="plCrew" min="1" max="50" value="' + pick.crew + '" /></div>' +
+    box.innerHTML = '<div class="card"><label for="plCrew" class="row between"><strong>How many staff do you have?</strong><b class="crew" id="plCrewN"></b></label><input type="range" id="plCrew" min="1" max="50" value="' + pick.crew + '" /></div>' +
       (pers.length > 1 ? U.seg('data-per', pers.map(function (p) { return [p, PER[p]]; }), pick.per) : '') + '<div id="plList"></div>' +
-      (r ? '<p class="hint">You pay through your Google Play or App Store account. A monthly or yearly plan renews by itself until you cancel. ' +
-        'Cancel any time in Google Play → Payments &amp; subscriptions → Subscriptions (iPhone: Settings → your name → Subscriptions); the plan stays until the end of the time you paid for. ' +
-        'See <a href="#" class="link" data-legal="refunds">Refunds and cancellation</a> and the <a href="#" class="link" data-legal="terms">Terms</a>.</p>' +
-        (r.list.some(function (o) { return o.once; }) ? '<p class="hint">“For life” means you pay once and keep the plan for as long as StaffKart runs. It never renews.</p>' : '')
-        : '<p class="hint">Paying opens soon. Every business gets 30 days free, once, with no payment. After that you need a plan to keep using StaffKart. Nothing is charged by itself.</p>');
+      (web ? '<p class="hint">You pay with UPI or a card through Razorpay. The plan renews by itself each month or year until you cancel it on this page; it then stays until the end of the time you paid for. <span>Plans of ₹15,000 or more are paid by card, and your bank asks you to confirm each payment.</span>' + (now.trial ? ' <span>Your free days end when you choose a plan.</span>' : '') + '</p>'
+        : Billing.open() ? '<p class="hint">Could not reach the payment service. Check your internet and open this screen again.</p>'
+        : '<p class="hint">Paying opens soon. Until then everything keeps working, also after your 30 free days. Nothing is charged by itself.</p>');
     function draw() {
       var list = items.filter(function (o) { return o.per === pick.per && Rules.PLANS[o.tier] >= pick.crew; });
       chosen = list.filter(function (o) { return o.tier === pick.tier && !o.mine; })[0] || list.filter(function (o) { return !o.mine; })[0] || null;
       $('#plCrewN').textContent = pick.crew; $('#plCrew').style.setProperty('--fill', (pick.crew - 1) / 49 * 100 + '%');
       $('#plList').innerHTML = list.map(function (o, i) {
-        var tag = r ? 'label' : 'div';
-        return '<' + tag + ' class="plan" data-plan="' + o.tier + '">' + (r ? '<input type="radio" name="plTier" value="' + o.tier + '"' + (o === chosen ? ' checked' : '') + (o.mine ? ' disabled' : '') + ' />' : '') +
+        var tag = web ? 'label' : 'div';
+        return '<' + tag + ' class="plan" data-plan="' + o.tier + '">' + (web ? '<input type="radio" name="plTier" value="' + o.tier + '"' + (o === chosen ? ' checked' : '') + (o.mine ? ' disabled' : '') + ' />' : '') +
           '<span class="nm"><b>' + Biz.planName(o.tier) + '</b>' + (o.mine ? U.badge('Your plan', 'active') : i === 0 ? U.badge('Fits you', 'blue') : '') + '</span>' +
           '<span class="pr">' + (o.price ? '<b>' + esc(o.price) + '</b> <span>' + o.per + '</span>' : '') + '</span>' +
           '<span class="bar"><i style="width:' + Math.min(100, Rules.PLANS[o.tier] * 2) + '%"></i></span>' +
           '<span class="pp">' + (prices && prices.gst ? '<span>+ 18% GST</span> ' : '') + (o.note ? '<span>' + o.note + '</span>' : o.each ? '<span>from ' + o.each + ' a person</span>' : '') + '</span></' + tag + '>';
       }).join('') || '<p class="small muted">No plan of this kind covers that many staff.</p>';
       $all('[name=plTier]').forEach(function (x) { x.addEventListener('change', function () { pick.tier = x.value; draw(); $('[name=plTier]:checked').focus({ preventScroll: true }); }); });
-      if (!foot) return;
+      if (!foot || !web) return;
       foot.hidden = !chosen;
-      if (chosen) $('#plBuy').innerHTML = '<span>Choose ' + Biz.planName(chosen.tier) + '</span> <span translate="no">· ' + esc(chosen.price) + '</span> <span>' + chosen.per + '</span>';
+      if (chosen) $('#plBuy').innerHTML = '<span>Choose ' + Biz.planName(chosen.tier) + '</span> <span translate="no">· ' + esc(chosen.total || chosen.price) + '</span> <span>' + chosen.per + '</span>';
     }
     draw();
     $('#plCrew').addEventListener('input', function () { pick.crew = +this.value; draw(); });
     $all('[data-per]').forEach(function (b) { b.addEventListener('click', function () { pick.per = b.getAttribute('data-per'); U.setSeg('data-per', pick.per); draw(); }); });
-    if (!foot) return;
+    if (!foot || !web) return;
     A().wireLegalLinks();
     $('#plBuy').addEventListener('click', function () {
       var b = this; if (!chosen) return;
       $('#plErr').textContent = ''; b.disabled = true;
-      Billing.buy(r.list[chosen.i]).then(function (res) {
+      Billing.payWeb({ tier: chosen.tier, per: chosen.web }).catch(function (e) { return { ok: false, message: U.errText(e) }; }).then(function (res) {
         b.disabled = false;
         if (res.ok) U.toast(res.message); else if (res.message && $('#plErr')) $('#plErr').textContent = res.message;
       });
@@ -1460,7 +1458,7 @@ window.Owner = (function () {
   return {
     question: question, renderChoose: renderChoose, renderSetup: renderSetup, firstRunTips: firstRunTips, termsGate: termsGate, renderHome: renderHome, waiting: waiting,
     renderInbox: renderInbox, urgentPopup: urgentPopup, renderToday: renderToday, renderAsks: renderAsks, attendanceTab: attendanceTab,
-    appLeavesSection: appLeavesSection, renderShop: renderShop, renderStores: renderStores, renderPlan: renderPlan,
+    appLeavesSection: appLeavesSection, renderShop: renderShop, renderStores: renderStores, renderPlan: renderPlan, PAUSED: PAUSED, HELP: HELP,
     todayFor: todayFor, fixToday: fixToday, sums: sums, leaveCard: leaveCard, verdict: verdict, calendar: calendar, monthBounds: monthBounds,
     datesText: datesText, leftText: leftText, statusBadge: statusBadge, penaltyBadges: penaltyBadges, overText: overText, showPhoto: showPhoto, CATEGORIES: CATEGORIES, categoryLabel: categoryLabel, categoryOptions: categoryOptions, CATEGORY: CATEGORY,
     askTitle: askTitle, askText: askText, correctionsCard: correctionsCard, wireCorrections: wireCorrections, requestsCard: requestsCard, wireRequests: wireRequests

@@ -225,7 +225,9 @@ window.Biz = (function () {
   }
   // All that staff see of the business: its rule book. The business record also holds the owner's
   // phone, email and plan, so the rules give it to the owner only.
-  function seenByStaff(rb) { return rb ? { name: rb.bizName, settings: rb.settings, policy: rb.policy } : null; }
+  // Written by an employer's app and shown in the staff member's: numbers and nothing else
+  function numbers(p) { var out = {}; Object.keys(Store.DEFAULT_POLICY).forEach(function (k) { if (p && p[k] != null && isFinite(+p[k])) out[k] = +p[k]; }); return out; }
+  function seenByStaff(rb) { return rb ? { name: rb.bizName, settings: rb.settings, policy: numbers(rb.policy) } : null; }
   function publishRulebook() {
     if (ctx.role !== 'owner' || !cache.biz) return Promise.resolve();
     var data = rulebookData(), json = JSON.stringify(data);
@@ -236,7 +238,7 @@ window.Biz = (function () {
   }
   async function rulebookOf(bizId) {
     var x = await F.getDoc(d('businesses/' + bizId + '/rulebook/current'));
-    return x.exists() ? x.data() : null;
+    return x.exists() ? Object.assign(x.data(), { policy: numbers(x.data().policy) }) : null;
   }
 
   // ---------- live data ----------
@@ -410,14 +412,22 @@ window.Biz = (function () {
   function isClosedDay(iso) { var s = settings(); return !s.openDays[Rules.weekday(iso)] || !!cache.closures[iso]; }
 
   // ---------- plan ----------
-  function planTier() {
-    var p = (cache.biz && cache.biz.plan) || {};
-    return Rules.planTier(p.tier, ms(p.expiresAt), now());
+  // The plan that counts: a bought one, or when that is over the time given or paid for in cash under it (server/lib.js → nextPlan)
+  function planOf(b) {
+    var p = (b && b.plan) || {}, u = p.under;
+    return u && Rules.planTier(p.tier, runsUntil(p), now()) === 'free' && Rules.planTier(u.tier, ms(u.expiresAt), now()) !== 'free' ? u : p;
   }
+  function planTier() {
+    var p = planOf(cache.biz);
+    return Rules.planTier(p.tier, runsUntil(p), now());
+  }
+  // The store tells of a renewal a little after the old time is over: nobody is paused in between
+  function runsUntil(p) { var e = ms(p.expiresAt); return e && p.willRenew ? e + DAY : e; }
   // Where a business stands: { kind, tier, ends (ms, null = no end) }. kind: 'trial' (the free 30 days, also just before
   // they start), 'paid', 'given' (free, by the admin) or 'ended' (no plan: staff are paused, nothing is deleted)
   function subscription(b) {
-    var p = b.plan || {}, ends = ms(p.expiresAt), tier = Rules.planTier(p.tier, ends, now());
+    var p = planOf(b), ends = ms(p.expiresAt), tier = Rules.planTier(p.tier, runsUntil(p), now());
+    if (tier === 'free' && p.source === 'trial' && !Billing.open()) return { kind: 'trial', tier: 'max', ends: null };
     var kind = tier === 'free' ? (p.source || b.trialStartedAt ? 'ended' : 'trial') : p.source === 'trial' ? 'trial' : p.source === 'admin' ? 'given' : 'paid';
     return { kind: kind, tier: tier, ends: ends };
   }
@@ -430,7 +440,7 @@ window.Biz = (function () {
   // themselves when the owner's app opens. A trial begun in an older version keeps its end and gets the biggest plan.
   var TRIAL_DAYS = 30, trialBusy = false;
   function keepTrial() {
-    var b = cache.biz, p = b.plan || {}, s = subscription(b);
+    var b = cache.biz, p = planOf(b), s = subscription(b);
     if (trialBusy || s.kind !== 'trial' || Rules.planRank(s.tier) >= Rules.planRank('max')) return;
     var on = s.tier !== 'free';
     var upd = { plan: { tier: 'max', source: 'trial', updatedAt: F.serverTimestamp(), expiresAt: on ? p.expiresAt : F.Timestamp.fromMillis(now() + TRIAL_DAYS * DAY) } };
@@ -705,12 +715,14 @@ window.Biz = (function () {
   // Owner: delete photos past retention (the daily server job does this too when deployed)
   async function prunePhotos() {
     var cutoff = Rules.addDays(today(), -Rules.photoDays(cache.biz && cache.biz.settings));
-    var s = await F.getDocs(F.query(c(B() + '/selfies'), F.where('date', '<', cutoff), F.limit(200))); // two a day for 100 staff
-    if (s.empty) return 0;
-    var batch = F.writeBatch(db());
-    s.docs.forEach(function (x) { batch.delete(x.ref); });
-    await batch.commit();
-    return s.size;
+    for (var n = 0; n < 10; n++) { // at most 2,000 each time the app opens
+      var s = await F.getDocs(F.query(c(B() + '/selfies'), F.where('date', '<', cutoff), F.limit(200)));
+      if (s.empty) return;
+      var batch = F.writeBatch(db());
+      s.docs.forEach(function (x) { batch.delete(x.ref); });
+      await batch.commit();
+      if (s.size < 200) return;
+    }
   }
 
   // A photo the owner accepted (askIn, askOut) counts as the check-in or check-out, from the moment of the
@@ -1079,11 +1091,13 @@ window.Biz = (function () {
     try { await F.getDocFromServer(d('demoRequests/ready')); return true; }
     catch (e) { if (e && e.code === 'permission-denied') return false; throw e; }
   }
-  // Asks the code service (server/) for a code, or gives it the one typed. -> { status, why, wait }; status 0: no answer
-  async function adminCode(code) {
+  // Asks the code service (server/) for a code, or gives it the one typed. -> { status, why, wait }
+  function adminCode(code) { return service(code ? '/admin/verify' : '/admin/code', code ? { code: code } : {}); }
+  // Our service on Railway (server/), as the account signed in here. -> { status, ... }; status 0: no answer
+  async function service(path, body) {
     try {
-      var r = await fetch(APP_CONFIG.adminCodeUrl + (code ? '/admin/verify' : '/admin/code'), {
-        method: 'POST', headers: { Authorization: 'Bearer ' + await Firebase.idToken(), 'Content-Type': 'application/json' }, body: JSON.stringify(code ? { code: code } : {})
+      var r = await fetch(APP_CONFIG.adminCodeUrl + path, {
+        method: 'POST', headers: { Authorization: 'Bearer ' + await Firebase.idToken(), 'Content-Type': 'application/json' }, body: JSON.stringify(body || {})
       });
       return Object.assign({ status: r.status }, await r.json().catch(function () { return {}; }));
     } catch (e) { return { status: 0 }; }
@@ -1148,9 +1162,9 @@ window.Biz = (function () {
     return { tier: tier, source: source, grantedBy: Firebase.uid(), expiresAt: until ? F.Timestamp.fromMillis(until) : null,
       productId: null, store: null, willRenew: false, updatedAt: F.serverTimestamp() };
   }
-  // The admin gives a business a plan free, for `days`; 'free' stops the one it has
-  function adminSetPlan(bizId, tier, days) {
-    return F.updateDoc(d('businesses/' + bizId), { plan: planBy('admin', tier, tier !== 'free' && now() + days * DAY) });
+  // The admin gives a business a plan free, for `days` or through the date `last`; 'free' stops the one it has
+  function adminSetPlan(bizId, tier, days, last) {
+    return F.updateDoc(d('businesses/' + bizId), { plan: planBy('admin', tier, tier !== 'free' && (last ? Rules.atLocal(last, '23:59', 330) : now() + days * DAY)) });
   }
   // Registration details of deleted accounts are kept 180 days (IT Rules 2021 rule 3(1)(h)); an
   // admin's app removes the ones past that (a day's margin, so the rules can tell from the query)
@@ -1186,7 +1200,7 @@ window.Biz = (function () {
     askCorrection: askCorrection, withdrawCorrection: withdrawCorrection, answerCorrection: answerCorrection,
     advanceRoom: advanceRoom, askAdvance: askAdvance, advanceWait: advanceWait, resignDate: resignDate, resign: resign, withdrawRequest: withdrawRequest, answerRequest: answerRequest, clearResignation: clearResignation,
     applyLeave: applyLeave, cancelLeave: cancelLeave, leaveDaysFor: leaveDaysFor, watchLeaveDays: watchLeaveDays, punch: punch, myAttendance: myAttendance,
-    savedRole: savedRole, saveDevice: saveDevice, removeDevice: removeDevice, isAdmin: isAdmin, adminReady: adminReady, adminCode: adminCode, demoRequests: demoRequests, markDemo: markDemo, removeDemo: removeDemo, purgeDemos: purgeDemos, purge: purge, planPrices: planPrices, savePlanPrices: savePlanPrices, allBusinesses: allBusinesses, allStaff: allStaff, joinedAppAt: joinedAppAt, adminSetPlan: adminSetPlan, allOrders: allOrders, storesOf: storesOf, paidUntil: paidUntil, recordPayment: recordPayment, refundOrder: refundOrder, purgeDeletedAccounts: purgeDeletedAccounts,
+    savedRole: savedRole, saveDevice: saveDevice, removeDevice: removeDevice, isAdmin: isAdmin, adminReady: adminReady, adminCode: adminCode, service: service, demoRequests: demoRequests, markDemo: markDemo, removeDemo: removeDemo, purgeDemos: purgeDemos, purge: purge, planPrices: planPrices, savePlanPrices: savePlanPrices, allBusinesses: allBusinesses, allStaff: allStaff, joinedAppAt: joinedAppAt, adminSetPlan: adminSetPlan, allOrders: allOrders, storesOf: storesOf, paidUntil: paidUntil, recordPayment: recordPayment, refundOrder: refundOrder, purgeDeletedAccounts: purgeDeletedAccounts,
     EXIT_ACCESS_DAYS: EXIT_ACCESS_DAYS, NOTICE_DAYS: NOTICE_DAYS, DAY: DAY
   };
 })();
