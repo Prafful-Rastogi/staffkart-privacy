@@ -20,7 +20,7 @@ window.APP_CONFIG = {
   // Must match functions/.env REGION (and your Firestore location, see SETUP.md)
   functionsRegion: 'asia-south1',
   // The admin's email code: the address of the service in server/ (SETUP.md), without a / at the end. Empty = the admin panel stays shut
-  adminCodeUrl: '',
+  adminCodeUrl: 'https://staffkart-admin-code-production.up.railway.app',
   // Paid plans: RevenueCat public SDK keys (Project settings → API keys). Empty = plans "open soon".
   // What each plan covers is in rules.js (PLANS); prices are set in the stores (SETUP.md).
   revenuecatAndroidKey: '',
