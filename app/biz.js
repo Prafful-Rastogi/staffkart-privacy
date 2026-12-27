@@ -1075,6 +1075,20 @@ window.Biz = (function () {
     try { await F.getDocFromServer(d('config/admin')); return (adminSaid[uid] = true); }
     catch (e) { if (e && e.code === 'permission-denied') adminSaid[uid] = false; return false; } // no internet: asked again
   }
+  // Has the emailed code been entered for this sign-in? Only then do the rules let the admin read anything, this included
+  async function adminReady() {
+    try { await F.getDocFromServer(d('demoRequests/ready')); return true; }
+    catch (e) { if (e && e.code === 'permission-denied') return false; throw e; }
+  }
+  // Asks the code service (server/) for a code, or gives it the one typed. -> { status, why, wait }; status 0: no answer
+  async function adminCode(code) {
+    try {
+      var r = await fetch(APP_CONFIG.adminCodeUrl + (code ? '/admin/verify' : '/admin/code'), {
+        method: 'POST', headers: { Authorization: 'Bearer ' + await Firebase.idToken(), 'Content-Type': 'application/json' }, body: JSON.stringify(code ? { code: code } : {})
+      });
+      return Object.assign({ status: r.status }, await r.json().catch(function () { return {}; }));
+    } catch (e) { return { status: 0 }; }
+  }
   // What each plan costs: what the admin saved, else Rules.PRICES
   async function planPrices() {
     var s = await F.getDoc(d('config/plans'));
@@ -1144,13 +1158,14 @@ window.Biz = (function () {
   function purgeDeletedAccounts() { return purge('deletedAccounts', 'deletedAt', 181); }
   // Demo requests are kept 12 months (legal/pages/privacy.html, section 7)
   function purgeDemos() { return purge('demoRequests', 'at', 365); }
-  async function purge(path, field, days) {
+  // under: a document below each one that goes with it
+  async function purge(path, field, days, under) {
     var cutoff = F.Timestamp.fromMillis(Date.now() - days * DAY), removed = 0;
     for (;;) {
-      var old = await F.getDocs(F.query(c(path), F.where(field, '<', cutoff), F.limit(300)));
+      var old = await F.getDocs(F.query(c(path), F.where(field, '<', cutoff), F.limit(200)));
       if (old.empty) return removed;
       var batch = F.writeBatch(db());
-      old.docs.forEach(function (x) { batch.delete(x.ref); });
+      old.docs.forEach(function (x) { if (under) batch.delete(F.doc(x.ref, under)); batch.delete(x.ref); });
       await batch.commit();
       removed += old.size;
     }
@@ -1172,7 +1187,7 @@ window.Biz = (function () {
     askCorrection: askCorrection, withdrawCorrection: withdrawCorrection, answerCorrection: answerCorrection,
     advanceRoom: advanceRoom, askAdvance: askAdvance, advanceWait: advanceWait, resignDate: resignDate, resign: resign, withdrawRequest: withdrawRequest, answerRequest: answerRequest, clearResignation: clearResignation,
     applyLeave: applyLeave, cancelLeave: cancelLeave, leaveDaysFor: leaveDaysFor, watchLeaveDays: watchLeaveDays, punch: punch, myAttendance: myAttendance,
-    savedRole: savedRole, saveDevice: saveDevice, removeDevice: removeDevice, isAdmin: isAdmin, demoRequests: demoRequests, markDemo: markDemo, removeDemo: removeDemo, purgeDemos: purgeDemos, purge: purge, planPrices: planPrices, savePlanPrices: savePlanPrices, allBusinesses: allBusinesses, allStaff: allStaff, joinedAppAt: joinedAppAt, adminSetPlan: adminSetPlan, allOrders: allOrders, storesOf: storesOf, paidUntil: paidUntil, recordPayment: recordPayment, refundOrder: refundOrder, purgeDeletedAccounts: purgeDeletedAccounts,
+    savedRole: savedRole, saveDevice: saveDevice, removeDevice: removeDevice, isAdmin: isAdmin, adminReady: adminReady, adminCode: adminCode, demoRequests: demoRequests, markDemo: markDemo, removeDemo: removeDemo, purgeDemos: purgeDemos, purge: purge, planPrices: planPrices, savePlanPrices: savePlanPrices, allBusinesses: allBusinesses, allStaff: allStaff, joinedAppAt: joinedAppAt, adminSetPlan: adminSetPlan, allOrders: allOrders, storesOf: storesOf, paidUntil: paidUntil, recordPayment: recordPayment, refundOrder: refundOrder, purgeDeletedAccounts: purgeDeletedAccounts,
     EXIT_ACCESS_DAYS: EXIT_ACCESS_DAYS, NOTICE_DAYS: NOTICE_DAYS, DAY: DAY
   };
 })();

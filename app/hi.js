@@ -6,6 +6,25 @@
  */
 I18N.add({
   // ---------- on a computer (staffkart.in/app) ----------
+  // ---------- jobs: search, saved, alert, skills, resume; the shop's shortlist and notes ----------
+  'Best match': 'सबसे सही', 'Nearest': 'सबसे पास', 'Newest': 'सबसे नई', 'Highest pay': 'सबसे ज़्यादा वेतन', 'Any pay': 'कोई भी वेतन', '₹# or more': '₹# या ज़्यादा', 'Any work': 'कोई भी काम', 'Search jobs': 'नौकरी खोजें',
+  'Search work, area or shop': 'काम, इलाक़ा या दुकान खोजें', 'Show first': 'पहले दिखाएँ', 'Pay a month': 'महीने का वेतन', 'New for you': 'आपके लिए नई', 'Saved jobs': 'सहेजी नौकरियाँ', 'No saved jobs': 'कोई सहेजी नौकरी नहीं', 'Open a job and tap Save to keep it here.': 'नौकरी खोलें और सहेजें दबाएँ, वह यहाँ रहेगी।',
+  'No job fits this search': 'इस खोज में कोई नौकरी नहीं मिली', 'Change the search, or look again soon.': 'खोज बदलें, या जल्दी फिर देखें।', 'Jobs you saved that are no longer open are not shown.': 'आपकी सहेजी जो नौकरियाँ अब खुली नहीं हैं, वे नहीं दिखाई गई हैं।',
+  '# new job for you': 'आपके लिए # नई नौकरी', '# new jobs for you': 'आपके लिए # नई नौकरियाँ', 'Tell me about new jobs': 'नई नौकरियों के बारे में बताएँ', 'On. The number shows on Jobs when you open the app.': 'चालू है। ऐप खोलने पर नौकरियाँ पर संख्या दिखेगी।',
+  'Choose the work and the pay': 'काम और वेतन चुनें', 'New jobs that fit are counted on the Jobs tab. No messages are sent.': 'आपके काम की नई नौकरियों की संख्या नौकरियाँ टैब पर दिखती है। कोई मैसेज नहीं भेजा जाता।', 'Stop telling me': 'बताना बंद करें',
+  'Removed from saved jobs': 'सहेजी नौकरियों से हटाई', 'Share': 'भेजें', 'What can you do?': 'आप क्या-क्या कर सकते हैं?', 'A shop sees this before it opens your contact. Choose up to 6.': 'दुकान आपका संपर्क खोलने से पहले यह देखती है। 6 तक चुनें।', 'Choose up to #': '# तक चुनें', 'Choose up to 4.': '4 तक चुनें।', 'Languages you speak': 'आप कौन-सी भाषाएँ बोलते हैं',
+  'Billing': 'बिल बनाना', 'Stock keeping': 'स्टॉक सँभालना', 'Talking to customers': 'ग्राहकों से बात करना', 'Computer': 'कंप्यूटर', 'Tally': 'टैली', 'UPI and card payments': 'UPI और कार्ड से भुगतान', 'Rides a bike': 'बाइक चलाना', 'Drives a car': 'कार चलाना', 'Cooking': 'खाना बनाना', 'Stitching': 'सिलाई', 'Repairs': 'मरम्मत', 'Packing': 'पैकिंग',
+  'Hindi': 'हिंदी', 'Punjabi': 'पंजाबी', 'Urdu': 'उर्दू', 'Bengali': 'बंगाली', 'Gujarati': 'गुजराती', 'Marathi': 'मराठी', 'Tamil': 'तमिल', 'Telugu': 'तेलुगु', 'Kannada': 'कन्नड़', 'Malayalam': 'मलयालम', 'Odia': 'ओड़िया', 'Assamese': 'असमिया',
+  'Your resume, if you add one': 'आपका बायोडाटा, अगर आप जोड़ें', 'Send my resume too': 'मेरा बायोडाटा भी भेजें', 'Choose another file': 'दूसरी फ़ाइल चुनें', 'Add a resume (photo or PDF)': 'बायोडाटा जोड़ें (फ़ोटो या PDF)', 'See the resume': 'बायोडाटा देखें',
+  'Good match': 'अच्छा मेल', 'Shortlist': 'पसंद', 'Add a note': 'नोट लिखें', 'Change note': 'नोट बदलें', 'Your note': 'आपका नोट', 'Only your shop sees this': 'यह सिर्फ़ आपकी दुकान देखती है', 'Share this job': 'यह नौकरी भेजें', 'Anyone can open the page, without the app.': 'यह पेज कोई भी खोल सकता है, ऐप के बिना भी।', 'Copy link': 'लिंक कॉपी करें', 'Link copied': 'लिंक कॉपी हो गया', 'Copy this link': 'यह लिंक कॉपी करें',
+  // ---------- from the website's jobs pages ----------
+  'This job is no longer open': 'यह नौकरी अब खुली नहीं है', 'You are signed in as a shop. To apply, sign in with your own Gmail.': 'आप दुकान के रूप में साइन इन हैं। आवेदन के लिए अपने Gmail से साइन इन करें।', 'This file cannot be opened.': 'यह फ़ाइल नहीं खुल सकती।',
+  // ---------- the admin's email code ----------
+  'Is it you?': 'क्या यह आप ही हैं?', 'We send a 6-digit code to': 'हम 6 अंकों का कोड भेजते हैं इस पते पर:', '. It opens the admin panel here for 12 hours.': '. इससे एडमिन पैनल यहाँ 12 घंटे के लिए खुलता है।',
+  'Code from the email': 'ईमेल में आया कोड', 'Open the admin panel': 'एडमिन पैनल खोलें', 'Send the code': 'कोड भेजें', 'Send a new code': 'नया कोड भेजें',
+  'The admin code service is not set up yet.': 'एडमिन कोड की सेवा अभी शुरू नहीं हुई है।', 'Wait # minutes, then ask for a new code.': '# मिनट रुकें, फिर नया कोड माँगें।', 'Wait # seconds, then ask for a new code.': '# सेकंड रुकें, फिर नया कोड माँगें।',
+  'We could not send the code. Check the internet and try again.': 'हम कोड नहीं भेज सके। इंटरनेट देखें और फिर कोशिश करें।', 'We could not check the code. Check the internet and try again.': 'हम कोड की जाँच नहीं कर सके। इंटरनेट देखें और फिर कोशिश करें।',
+  'This code is not right. Check the email and try again.': 'यह कोड सही नहीं है। ईमेल देखें और फिर कोशिश करें।', 'This code has ended. Send a new one.': 'यह कोड अब नहीं चलेगा। नया कोड भेजें।', 'Too many wrong tries. Send a new code.': 'बहुत बार गलत कोड डाला गया। नया कोड भेजें।',
   'Check in from the StaffKart app on your phone.': 'चेक-इन अपने फ़ोन की StaffKart ऐप से करें।', 'Check out from the StaffKart app on your phone.': 'चेक-आउट अपने फ़ोन की StaffKart ऐप से करें।',
   // ---------- how today counts: leaving early, the photo again, a fake location ----------
   // First in the file: whole sentences are tried before short patterns such as '{a}, {b}'

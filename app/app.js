@@ -226,7 +226,14 @@
       if (looking && !(await withTimeout(Biz.isAdmin(), 8000).catch(function () { return true; }))) { go(looking === 'owner' ? 'ownerSetup' : 'staffProfile'); return; }
       go('choose');
     })().finally(function () { signingIn = null; });
+    signingIn.then(openLink, function () { /* the caller says what went wrong */ });
     return signingIn;
+  }
+  // They tapped Apply on the website (staffkart.in/jobs.html): on to that very job
+  function openLink() {
+    if (!Jobs.linked() || !Firebase.isSignedIn()) return;
+    if (role() === 'owner') { Jobs.linked(true); toast('You are signed in as a shop. To apply, sign in with your own Gmail.'); return; }
+    Jobs.openLinked();
   }
   // Open with the role and data saved on this phone, then check both with the cloud: the role (staff
   // removed, a business added…) and, for owners, a newer copy of the salary book from another phone.
@@ -630,6 +637,7 @@
     // On another tab, Home shows how many requests wait there (the bell shows it on every tab)
     var home = $('[data-go="list"]', navEl), old = $('.count', navEl);
     if (old) old.remove();
+    var jobs = seek && state.route !== 'jobs' && $('[data-go="jobs"]', navEl); if (jobs) jobs.insertAdjacentHTML('beforeend', U.count(Jobs.fresh()));
     if (home && state.route !== 'list') home.insertAdjacentHTML('beforeend', U.count(Owner.waiting().length));
   }
 
@@ -1127,15 +1135,18 @@
   // A staff member's experience letter or resume: a photo opens here, a PDF is saved to the phone
   function showFile(uid, slot) {
     toast(I18N.t('Opening the file…'));
-    Biz.fileOf(uid, slot).then(function (f) {
+    Biz.fileOf(uid, slot).then(function (f) { openFile(f, slot); }).catch(function (err) { toast(U.errText(err)); });
+  }
+  // f.data came from someone else's account: only a real picture goes into the page, only a real PDF is saved
+  function openFile(f, slot) {
       if (!f) return toast(I18N.t('The file was removed.'));
-      if (f.type === 'application/pdf') return saveFile(f.data.split(',')[1], f.name || slot + '.pdf', f.type);
+      if (f.type === 'application/pdf' && /^data:application\/pdf;base64,[A-Za-z0-9+\/=]+$/.test(f.data)) return saveFile(f.data.split(',')[1], String(f.name || slot).replace(/[\\/]|\.pdf$/gi, '') + '.pdf', f.type);
+      if (!Biz.picture(f.data)) return toast(I18N.t('This file cannot be opened.'));
       var holder = document.createElement('div');
       holder.className = 'photo-view';
       holder.innerHTML = '<img alt="' + esc(I18N.t(slot === 'resume' ? 'Resume' : 'Experience letter')) + '" src="' + f.data + '" /><div class="small">' + esc(I18N.t('Tap to close')) + '</div>';
       holder.addEventListener('click', function () { holder.remove(); });
       document.body.appendChild(holder);
-    }).catch(function (err) { toast(U.errText(err)); });
   }
   // Phone: hands a file to Android's or the iPhone's share screen. Closing that screen is not a failure
   function shareFile(file, share, failed) {
@@ -3013,6 +3024,7 @@
   function renderRoute() {
     if (!Firebase.isSignedIn()) {
       if (!I18N.chosen()) { state.route = 'lang'; return renderLang(); }
+      if (!asked && Jobs.linked()) { asked = true; looking = 'job'; }
       if (!asked && !Firebase.profiles().length) { state.route = 'ask'; return renderAsk(); }
       state.route = 'login'; return renderLogin();
     }
@@ -3127,7 +3139,7 @@
     state: state, go: go, drawn: drawn, render: render, side: side, wireBar: wireBar, back: back, hardwareBack: hardwareBack, watchEdgeSwipe: watchEdgeSwipe, afterPull: afterPull, logout: doLogout, afterSignIn: afterSignIn,
     startRole: startRole, withTimeout: withTimeout, authErr: friendlyAuthErr, onPushTap: onPushTap, onData: onData, payslipPDF: payslipPDF, slipHTML: slipHTML, deleteAccountModal: deleteAccountModal,
     planAllowsOneMore: planAllowsOneMore, applyDueExits: applyDueExits, salaryDue: salaryDue, addStaff: addStaff, ADD_BTN: ADD_BTN, soundRow: soundRow, monthLabel: monthLabel, salaryMonthForPayDate: salaryMonthForPayDate,
-    openLegal: openLegal, wireLegalLinks: wireLegalLinks, legalRows: legalRows, versionLine: versionLine, langModal: langModal, buildRules: buildRules,
+    openLegal: openLegal, openFile: openFile, wireLegalLinks: wireLegalLinks, legalRows: legalRows, versionLine: versionLine, langModal: langModal, buildRules: buildRules,
     onSynced: function () { if (state.route === 'settings') renderSyncCard(); },
     onBackupState: function () { if (state.route === 'settings') renderBackupState(); }
   };

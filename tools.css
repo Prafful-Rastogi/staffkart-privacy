@@ -184,3 +184,15 @@ footer { background: var(--ink); color: #fff; padding: 40px var(--edge) 32px; di
   .holidays .hint { font-size: 11px; padding-top: 4px; }
   .holidays tr { break-inside: avoid; }
 }
+
+/* the public jobs pages (jobs.js) */
+#jobs { display: grid; gap: 22px; }
+.jpick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 14px; }
+.jgrid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.job { display: grid; grid-template-rows: auto 1fr; background: #fff; border: 1px solid var(--line); border-radius: 24px; overflow: hidden; box-shadow: var(--lift); text-decoration: none; transition: transform .35s var(--ease), border-color .2s; }
+.job:hover { transform: translateY(-4px); border-color: var(--blue); }
+.jpic { display: block; line-height: 0; background: var(--tint); } .jpic svg { width: 100%; height: auto; aspect-ratio: 360 / 170; }
+.jbody { display: grid; gap: 4px; padding: 16px 20px 20px; align-content: start; overflow-wrap: anywhere; } .jbody strong { font: 700 21px/1.3 var(--head); } .jbody b { font: 600 18px/1.4 var(--head); color: var(--blue-d); }
+#jone > .jpic { border-radius: 18px; overflow: hidden; max-width: 520px; width: 100%; }
+.jfacts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 14px; } .jfacts dt { color: var(--soft); font-size: 15px; } .jfacts dd { margin: 0; font: 600 18px/1.4 var(--head); }
+.jnote { white-space: pre-line; overflow-wrap: anywhere; max-width: 72ch; }

@@ -134,6 +134,7 @@ window.Firebase = (function () {
   async function refreshUser() { await ready(); return user; }
   function isSignedIn() { return !!user; }
   function uid() { return user ? user.uid : null; }
+  function idToken() { return user.getIdToken(); }
   function email() { return user && user.email ? user.email.toLowerCase() : ''; }
   function emailVerified() { return !!(user && user.emailVerified); }
   function displayName() { return user ? (user.displayName || user.email || '') : ''; }
@@ -530,16 +531,18 @@ window.Firebase = (function () {
         apply = apply.concat(await refsOf(F.query(F.collection(db, 'applications'), F.where('jobId', '==', job))));
         gone.push(F.doc(db, 'jobs', job));
       }
+      (await refsOf(F.collection(db, 'shopChecks/' + me + '/notes'))).forEach(function (x) { gone.push(x.ref); });
       gone.push(F.doc(db, 'shopChecks/' + me + '/files/front'), F.doc(db, 'shopChecks/' + me + '/files/paper'), check.ref);
     }
-    apply.forEach(function (x) { gone.unshift(F.doc(db, 'contacts', x.id), x.ref); });
-    gone.push(F.doc(db, 'seekers', me));
+    apply.forEach(function (x) { gone.unshift(F.doc(db, 'contacts/' + x.id + '/files/resume'), F.doc(db, 'contacts', x.id), x.ref); });
+    gone.push(F.doc(db, 'seekers', me), F.doc(db, 'seekerPrefs', me));
     await del(gone.concat((await refsOf(F.query(F.collection(db, 'reports'), F.where('uid', '==', me)))).map(function (x) { return x.ref; })));
     // Their own details and files, and the salary book with its dated copies
     await del((await refsOf(F.collection(db, 'users/' + me + '/copies'))).map(function (x) { return x.ref; }));
     await del(['letter', 'resume', 'job1', 'job2', 'job3', 'photo'].map(function (f) { return F.doc(db, 'profiles/' + me + '/files/' + f); })
       .concat([F.doc(db, 'profiles', me), bookRef()]));
     await F.deleteUser(user);
+    ['jobsAt.' + me, 'jobsHidden.' + me, 'jobsSeek'].forEach(function (x) { localStorage.removeItem('staffkart.' + x); }); // where they were, for Jobs
   }
 
   // Deleting the sign-in needs a fresh one: Google asks for the same account again
@@ -583,7 +586,7 @@ window.Firebase = (function () {
 
   return {
     FB: FB, native: native, plugin: plugin, available: available, init: init, ready: ready, onAuth: onAuth,
-    refreshUser: refreshUser, isSignedIn: isSignedIn, uid: uid, email: email, emailVerified: emailVerified,
+    refreshUser: refreshUser, isSignedIn: isSignedIn, uid: uid, idToken: idToken, email: email, emailVerified: emailVerified,
     displayName: displayName,
     signInGoogle: signInGoogle, signOut: signOut,
     profiles: profiles, profile: slot, addProfile: addProfile, useProfile: useProfile, leaveProfile: leaveProfile,

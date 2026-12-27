@@ -4,6 +4,10 @@
 (function () {
   'use strict';
 
+  // From "Apply" on the website: ?job=… is kept until they have signed in (App.openLink)
+  var job = new URLSearchParams(location.search).get('job');
+  if (job != null) { Jobs.linkTo(job); history.replaceState(null, '', location.pathname); }
+
   // Live data changed: redraw screens that only show it; urgent pop-up for new leave requests
   Biz.onChange(function (what) {
     App.onData(what);

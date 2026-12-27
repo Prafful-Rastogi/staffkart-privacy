@@ -71,11 +71,46 @@ window.Admin = (function () {
   function load(route, draw) {
     Biz.isAdmin().then(function (yes) {
       if (!yes) { onRoute(route, function () { $('#adBody').innerHTML = '<div class="empty small">This page is not available.</div>'; })(); return; }
+      return Biz.adminReady().then(function (ready) {
+        if (!ready) { data = people = null; onRoute(route, function () { askCode(route, draw); })(); return; }
+        return read(route, draw);
+      });
+    }).catch(onRoute(route, function (e) { $('#adBody').innerHTML = '<div class="empty small">' + esc(U.errText(e)) + '</div>'; }));
+  }
+  function read(route, draw) {
       return Promise.all([Biz.planPrices(), Biz.allBusinesses(), Biz.allOrders(), Biz.demoRequests()]).then(function (r) {
         data = { prices: r[0], shops: r[1].sort(function (a, b) { return (Biz.ms(b.createdAt) || 0) - (Biz.ms(a.createdAt) || 0); }), orders: r[2], demos: r[3] };
         onRoute(route, draw)();
       });
-    }).catch(onRoute(route, function (e) { $('#adBody').innerHTML = '<div class="empty small">' + esc(U.errText(e)) + '</div>'; }));
+  }
+  // The second step: a code sent to the address this account signed in with (server/, firestore.rules → isAdmin)
+  function askCode(route, draw) {
+    var box = $('#adBody'), busy = false;
+    box.innerHTML = '<div class="card"><h2>Is it you?</h2><p>We send a 6-digit code to <strong translate="no">' + esc(Firebase.email()) + '</strong>. It opens the admin panel here for 12 hours.</p>' +
+      '<form id="acForm" hidden><label class="field"><span>Code from the email</span><input id="acCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>' +
+      '<button class="btn primary" id="acOpen">Open the admin panel</button></form>' +
+      '<div class="err" id="acErr" role="alert"></div><button class="btn primary" id="acSend">Send the code</button></div>';
+    var say = function (t) { if ($('#acErr')) $('#acErr').textContent = I18N.t(t); };
+    var ask = function (code, then) {
+      if (busy) return; busy = true; say('');
+      Biz.adminCode(code).then(function (r) { busy = false; if ($('#acForm')) then(r); });
+    };
+    $('#acSend').addEventListener('click', function () {
+      if (!APP_CONFIG.adminCodeUrl) { say('The admin code service is not set up yet.'); return; }
+      ask('', function (r) {
+        if (r.status === 429) { say(r.wait > 90 ? 'Wait ' + Math.ceil(r.wait / 60) + ' minutes, then ask for a new code.' : 'Wait ' + r.wait + ' seconds, then ask for a new code.'); $('#acForm').hidden = false; return; } // the page was opened again: the code already sent still works
+        if (r.status !== 204) { say('We could not send the code. Check the internet and try again.'); return; }
+        $('#acForm').hidden = false; $('#acSend').textContent = I18N.t('Send a new code'); $('#acSend').className = 'btn text';
+        $('#acCode').value = ''; $('#acCode').focus();
+      });
+    });
+    $('#acForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      ask($('#acCode').value, function (r) {
+        if (r.status === 200) { box.innerHTML = U.skel(); load(route, draw); return; }
+        say({ wrong: 'This code is not right. Check the email and try again.', expired: 'This code has ended. Send a new one.', locked: 'Too many wrong tries. Send a new code.' }[r.why] || 'We could not check the code. Check the internet and try again.');
+      });
+    });
   }
 
   function render() {
