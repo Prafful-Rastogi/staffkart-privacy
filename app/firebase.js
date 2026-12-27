@@ -327,7 +327,7 @@ window.Firebase = (function () {
     try {
       await FB.runTransaction(db, async function (tx) {
         var snap = await tx.get(ref), d = snap.exists() ? snap.data() : null;
-        if (!user || user.uid !== who) throw new Error('signed out');
+        if (!user || user.uid !== who || Store.ownerUid() !== who) throw new Error('signed out'); // cleared for signing out: not filled again
         if (d) take(d);
         // The backup is gone: with the account, if that was deleted on the other phone. Then this fails, and
         // nothing of it is put back (a plain error: one of the sign-in's would stop the database altogether)
