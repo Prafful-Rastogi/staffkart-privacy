@@ -1,0 +1,396 @@
+/*
+ * admin.js — the admin panel: employers, their employees, subscriptions and payments, people who booked a demo on the
+ * website, and what plans cost. window.Admin
+ *
+ * For the one account named in firestore.rules → isAdmin; the rules refuse everyone else all of it. Of employees
+ * it shows work details, never attendance, leave, photos, salaries or files (legal/pages/privacy.html, section 5).
+ */
+window.Admin = (function () {
+  'use strict';
+  var U = window.UI, $ = U.$, $all = U.$all, esc = U.esc;
+  var TABS = [['home', 'Overview', 'home'], ['demos', 'Interested customers', 'phone'], ['jobs', 'Jobs', 'briefcase'], ['shops', 'Employers', 'store'], ['staff', 'Employees', 'users'], ['subs', 'Subscriptions', 'crown'], ['orders', 'Orders', 'receipt'], ['prices', 'Prices', 'rupee']];
+  var KINDS = { paid: ['Paying', 'active'], trial: ['Free trial', 'blue'], given: ['Given free', 'due'], ended: ['Ended', 'exited'] };
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var METHODS = ['UPI', 'Cash', 'Bank transfer', 'Other'];
+  var view = { tab: 'home', kind: 'all', q: '', who: '', shop: null, person: null }, data = null, people = null;
+
+  function onRoute(route, fn) { return function (r) { if (App.state.route === route) fn(r); }; }
+  function day(v) { var t = Biz.ms(v); return t ? U.fmtDate(Rules.localDateOf(t, 330)) : ''; }
+  function own(text) { return '<span translate="no">' + esc(text) + '</span>'; } // what a business wrote: never translated
+  function offered() { return Object.keys(Rules.PRICES).filter(function (t) { return Rules.PRICES[t].m; }); }
+  function kindOf(b) { return Biz.subscription(b).kind; }
+  function sum(orders) { return orders.reduce(function (n, o) { return n + (o.status === 'paid' ? o.amount : 0); }, 0); }
+  function rupees(n) { return U.money(Math.round(n)); }
+
+  function link(sel) {
+    Biz.isAdmin().then(function (yes) {
+      if (!yes || !$(sel)) return;
+      $(sel).innerHTML = '<h2 class="section">StaffKart team</h2><div class="card list">' + U.listBtn('id="goAdmin"', 'shield', 'Admin panel', 'Employers, employees, orders and prices') + '</div>';
+      $('#goAdmin').addEventListener('click', function () { App.go('admin'); });
+    });
+  }
+
+  // The admin's profiles: other Google accounts, an owner's or a staff member's, kept signed in on this
+  // phone. Only the admin's account can start the list; in the other profiles it is the way back.
+  function profiles(sel) {
+    var draw = function () {
+      var box = $(sel); if (!box) return;
+      var here = Firebase.profile();
+      box.innerHTML = '<h2 class="section">Profiles</h2><div class="card list">' + Firebase.profiles().map(function (p) {
+        var r = Biz.savedRole(p.uid), what = p.slot === '[DEFAULT]' && !r ? 'Admin' : !r ? 'Not set up yet' : r.role === 'owner' ? 'Business owner' : 'Staff';
+        return '<button class="list-btn" data-profile="' + esc(p.slot) + '"' + (p.slot === here ? ' aria-current="true"' : '') + '><span class="ico">' + U.icon(r ? (r.role === 'owner' ? 'store' : 'user') : 'shield') + '</span>' +
+          '<span class="label" style="overflow-wrap:anywhere">' + own(p.name) + '<span class="small">' + '<span>' + what + '</span>' + (r && r.bizName ? ' · ' + own(r.bizName) : '') + '</span><span class="small" translate="no">' + esc(p.email) + '</span></span>' +
+          (p.slot === here ? U.badge('Open now', 'active') : '<span class="chev">' + U.icon('chev') + '</span>') + '</button>';
+      }).join('') + U.listBtn('id="prAdd"', 'plus', 'Add profile', 'Sign in with another Gmail, as an owner or staff') + '</div><div class="err" id="prErr" role="alert" style="min-height:0;margin:0 4px"></div>';
+      $all('[data-profile]', box).forEach(function (b) {
+        b.addEventListener('click', function () { if (b.getAttribute('data-profile') !== here) openProfile(b.getAttribute('data-profile')); });
+      });
+      $('#prAdd').addEventListener('click', function () {
+        var b = this; b.disabled = true; $('#prErr').textContent = '';
+        Firebase.addProfile().then(function (slot) {
+          if (slot !== here) return openProfile(slot);
+          b.disabled = false; U.toast('This profile is open now');
+        }).catch(function (e) { b.disabled = false; if ($('#prErr')) $('#prErr').textContent = App.authErr(e); });
+      });
+    };
+    if (Firebase.profiles().length) draw();
+    else Biz.isAdmin().then(function (yes) { if (yes) draw(); });
+  }
+  // What this profile changed goes to the cloud first, so the next one sees it (no internet: it stays on
+  // the phone and goes when this profile is opened again). Then the app starts afresh as the other one.
+  var opening = false;
+  function openProfile(slot) {
+    if (opening) return; opening = true;
+    U.toast('Switching profile…');
+    App.withTimeout(Directory.now(), 8000).catch(function (e) { console.warn('before switching', e && e.message); }).then(function () {
+      Store.flush(); Firebase.useProfile(slot); location.reload();
+    });
+  }
+
+  // Reads everything afresh, then draws the screen it was asked for
+  function load(route, draw) {
+    Biz.isAdmin().then(function (yes) {
+      if (!yes) { onRoute(route, function () { $('#adBody').innerHTML = '<div class="empty small">This page is not available.</div>'; })(); return; }
+      return Promise.all([Biz.planPrices(), Biz.allBusinesses(), Biz.allOrders(), Biz.demoRequests()]).then(function (r) {
+        data = { prices: r[0], shops: r[1].sort(function (a, b) { return (Biz.ms(b.createdAt) || 0) - (Biz.ms(a.createdAt) || 0); }), orders: r[2], demos: r[3] };
+        onRoute(route, draw)();
+      });
+    }).catch(onRoute(route, function (e) { $('#adBody').innerHTML = '<div class="empty small">' + esc(U.errText(e)) + '</div>'; }));
+  }
+
+  function render() {
+    $('#app').innerHTML = U.appbar('Admin panel', { menu: true, sub: ' ' }) + '<div class="screen"><div id="adBody">' + U.skel() + '</div></div>';
+    App.wireBar();
+    named();
+    load('admin', function () {
+      Biz.purgeDeletedAccounts().catch(function (e) { console.warn('deleted accounts', e && e.message); });
+      Biz.purgeDemos().catch(function (e) { console.warn('demo requests', e && e.message); });
+      draw();
+    });
+  }
+  // The sections are in the side menu; the title bar says which one is open
+  function menu(row) { return TABS.map(function (t) { return row('data-ad="' + t[0] + '"' + (t[0] === view.tab ? ' aria-current="page"' : ''), t[2], t[1]); }).join(''); }
+  function show(tab) { view.tab = tab; if (App.state.route !== 'admin') return App.go('admin'); App.side(); named(); window.scrollTo(0, 0); if (data) draw(); }
+  function named() { var el = $('.appbar .sub'); if (el) el.textContent = I18N.t(TABS.filter(function (t) { return t[0] === view.tab; })[0][1]); }
+  function draw() {
+    named();
+    $('#adBody').innerHTML = { home: home, demos: demos, shops: shops, staff: staff, subs: subs, orders: orders, prices: prices, jobs: function () { return '<div id="adJobs">' + U.skel() + '</div>'; } }[view.tab]();
+    if (view.tab === 'jobs') Jobs.adminTab('#adJobs');
+    if (view.tab === 'home') Jobs.adminNews('#adBody', function () { show('jobs'); });
+    if (view.tab === 'shops') {
+      $('#adFind').addEventListener('input', function () { view.q = this.value; $('#adList').innerHTML = shopList(found()); wireRows(); });
+    }
+    if (view.tab === 'staff') {
+      $('#adWho').addEventListener('input', function () { view.who = this.value; if (people) drawPeople(); }); // typed while loading: used once loaded
+      loadPeople(onRoute('admin', function () { if ($('#adPeople')) drawPeople(); }), '#adPeople');
+    }
+    if (view.tab === 'prices') wirePrices();
+    if (view.tab === 'demos') wireDemos();
+    if ($('#adNew')) $('#adNew').addEventListener('click', function () { view.tab = 'demos'; draw(); });
+    $all('[data-kind]').forEach(function (b) { b.addEventListener('click', function () { view.kind = b.getAttribute('data-kind'); draw(); }); });
+    wireRows();
+  }
+  function wireRows() { // onclick: a row drawn once and wired twice still opens once
+    $all('[data-shop]').forEach(function (b) { b.onclick = function () { view.shop = b.getAttribute('data-shop'); App.go('adminShop'); }; });
+    $all('[data-person]').forEach(function (b) { b.onclick = function () { view.person = b.getAttribute('data-person'); App.go('adminStaff'); }; });
+  }
+
+  // ---------- lists ----------
+  function shopRow(b) {
+    var s = Biz.subscription(b), k = KINDS[s.kind];
+    return U.listBtn('data-shop="' + esc(b.id) + '"', 'store', own(b.name),
+      own([b.ownerName, b.ownerPhone, b.city].filter(Boolean).join(' · ')) + '<br><span>' + Biz.planName(s.kind === 'ended' ? 'free' : s.tier) + '</span> · <span>Staff: ' + (b.activeStaff || 0) + '</span>' +
+      (s.ends ? '<br><span>' + (s.kind === 'ended' ? 'Ended on ' : 'Ends on ') + day(s.ends) + '.</span>' : ''), U.badge(k[0], k[1]));
+  }
+  function shopList(list) { return list.length ? '<div class="card list">' + list.map(shopRow).join('') + '</div>' : '<div class="empty small">Nothing here yet.</div>'; }
+  function orderList(list, inShop) {
+    return list.length ? '<div class="card list">' + list.map(function (o) {
+      return '<div class="list-row" data-order="' + esc(o.id) + '"><span>' + (inShop ? '' : own(o.bizName) + '<br>') +
+        '<span class="small muted"><span>' + Biz.planName(o.tier) + '</span> · <span>' + (o.period === 'year' ? '1 year' : o.period === 'month' ? '1 month' : 'For life') + '</span> · <span>' + day(o.paidAt) + '</span><br><span>' +
+        esc(o.method) + '</span>' + (o.ref ? ' · ' + own(o.ref) : '') + '</span></span>' +
+        '<span style="text-align:right"><strong>' + rupees(o.amount) + '</strong><br>' + (o.status === 'refunded' ? U.badge('Refunded', 'exited')
+          : inShop ? '<button class="btn ghost sm" data-refund="' + esc(o.id) + '">Mark refunded</button>' : U.badge('Paid', 'active')) + '</span></div>';
+    }).join('') + '</div>' : '<div class="empty small">No payments yet.</div>';
+  }
+  function found() {
+    var q = view.q.trim().toLowerCase();
+    return data.shops.filter(function (b) { return [b.name, b.ownerName, b.ownerPhone, b.ownerEmail, b.city, b.type].join(' ').toLowerCase().indexOf(q) >= 0; });
+  }
+
+  // ---------- tabs ----------
+  function home() {
+    var n = { paid: 0, trial: 0, given: 0, ended: 0 }, month = Rules.localDateOf(Date.now(), 330).slice(0, 7), week = Date.now() + 7 * Biz.DAY;
+    data.shops.forEach(function (b) { n[kindOf(b)]++; });
+    var soon = data.shops.filter(function (b) { var s = Biz.subscription(b); return s.kind !== 'ended' && s.ends && s.ends < week; })
+      .sort(function (a, b) { return Biz.subscription(a).ends - Biz.subscription(b).ends; });
+    var fresh = data.demos.filter(isNew).length;
+    return (fresh ? '<div class="card list">' + U.listBtn('id="adNew"', 'phone', fresh + (fresh === 1 ? ' person wants a demo' : ' people want a demo'), 'Call or write to them') + '</div>' : '') +
+      '<div class="card"><div class="kpi">' + U.kpi('Employers', data.shops.length) + U.kpi('Paying', n.paid) + U.kpi('Free trial', n.trial) + '</div></div>' +
+      '<div class="card list">' + U.kv('Given free', n.given) + U.kv('Ended', n.ended) +
+      U.kv('Working staff', data.shops.reduce(function (x, b) { return x + (b.activeStaff || 0); }, 0)) +
+      U.kv('Want the HR and tax add-on', data.shops.filter(function (b) { return b.extraWish; }).length) + '</div>' +
+      '<h2 class="section">Money received</h2><div class="card list">' +
+      U.kv('This month', rupees(sum(data.orders.filter(function (o) { return Rules.localDateOf(Biz.ms(o.paidAt), 330).slice(0, 7) === month; })))) + U.kv('In all', rupees(sum(data.orders))) + '</div>' +
+      '<h2 class="section">Ending in 7 days</h2>' + shopList(soon);
+  }
+  function shops() {
+    return U.field('Search', '<input id="adFind" type="search" value="' + esc(view.q) + '" placeholder="Name, phone, email or city" />') + '<div id="adList">' + shopList(found()) + '</div>';
+  }
+  // ---------- people who booked a demo on the website ----------
+  function isNew(r) { return r.status === 'new'; }
+  function demos() {
+    var list = data.demos.filter(isNew).concat(data.demos.filter(function (r) { return !isNew(r); }));
+    return '<p class="small muted" style="margin-top:0">They filled in Book a demo on staffkart.in. Removed by itself after 12 months.</p>' + (list.length ? list.map(function (r) {
+      var id = esc(r.id), go = function (href, ico, label, out) { return '<a href="' + esc(href) + '"' + (out ? ' target="_blank" rel="noopener"' : '') + '>' + U.icon(ico) + label + '</a>'; };
+      return '<div class="card" data-demo="' + id + '"><div class="row between"><strong translate="no" style="overflow-wrap:anywhere">' + esc(r.name) + '</strong>' + (isNew(r) ? U.badge('New', 'due') : U.badge('Contacted', 'active')) + '</div>' +
+        '<div class="small" translate="no" style="margin:4px 0 12px;overflow-wrap:anywhere">' + esc(r.phone) + '<br>' + esc(r.email) + '<br><span class="muted">' + day(r.at) + '</span></div>' +
+        '<div class="quick">' + go('tel:+91' + r.phone, 'phone', 'Call') + go('https://wa.me/91' + r.phone, 'phoneApp', 'WhatsApp', true) + go('mailto:' + r.email, 'mail', 'Email') + '</div>' +
+        '<div class="btn-row"><button class="btn ghost sm" data-demo-del="' + id + '">Remove</button><button class="btn sm' + (isNew(r) ? '' : ' ghost') + '" data-demo-mark="' + id + '">' + (isNew(r) ? 'Mark as contacted' : 'Mark as new') + '</button></div></div>';
+    }).join('') : U.empty('phone', 'No one has booked a demo yet', 'New requests from the website show here.'));
+  }
+  function wireDemos() {
+    var of = function (id) { return data.demos.filter(function (r) { return r.id === id; })[0]; };
+    var fail = function (b) { return function (e) { U.busy(b, false); U.toast(U.errText(e)); }; };
+    $all('[data-demo-mark]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var r = of(b.getAttribute('data-demo-mark')), to = isNew(r) ? 'contacted' : 'new'; U.busy(b, true);
+        Biz.markDemo(r.id, to).then(function () { r.status = to; onRoute('admin', draw)(); }).catch(fail(b));
+      });
+    });
+    $all('[data-demo-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var r = of(b.getAttribute('data-demo-del'));
+        U.confirmBox('Remove this request?', 'Their name, number and email are deleted for good.', 'Remove', true).then(function (ok) {
+          if (!ok) return;
+          U.busy(b, true);
+          Biz.removeDemo(r.id).then(function () { data.demos = data.demos.filter(function (x) { return x !== r; }); onRoute('admin', draw)(); }).catch(fail(b));
+        });
+      });
+    });
+  }
+  // ---------- employees ----------
+  // Read when first looked at, and again after 5 minutes
+  function loadPeople(then, box) {
+    if (people && Date.now() - people.at < 300000) { then(); return; }
+    Biz.allStaff().then(function (list) { people = { at: Date.now(), list: list }; then(); })
+      .catch(function (e) { if ($(box)) $(box).innerHTML = '<div class="empty small">' + esc(U.errText(e)) + '</div>'; });
+  }
+  function bizOf(p) { return data.shops.filter(function (b) { return b.id === p.bizId; })[0] || { id: p.bizId, name: p.bizName }; }
+  function keyOf(p) { return p.bizId + '/' + p.id; }
+  function stateOf(p) {
+    var today = Rules.localDateOf(Date.now(), 330);
+    if (p.status === 'exited') return p.lastWorkingDay && p.lastWorkingDay > today ? ['Leaving', 'due'] : ['Left', 'exited'];
+    return p.joiningDate && p.joiningDate > today ? ['Upcoming', 'blue'] : ['Working', 'active'];
+  }
+  function personRow(p) {
+    var s = stateOf(p);
+    return U.listBtn('data-person="' + esc(keyOf(p)) + '"', 'user', own(p.name), own(bizOf(p).name) + (p.phone ? '<br>' + own(p.phone) : '') +
+      (p.joiningDate ? '<br><span>' + (s[0] === 'Upcoming' ? 'Joins on ' : 'Since ') + U.fmtDate(p.joiningDate) + '</span>' : ''), U.badge(s[0], s[1]));
+  }
+  function personList(list) { return list.length ? '<div class="card list">' + list.map(personRow).join('') + '</div>' : '<div class="empty small">Nothing here yet.</div>'; }
+  function foundPeople() {
+    var q = view.who.trim().toLowerCase();
+    return people.list.filter(function (p) { return [p.name, p.phone, p.email, bizOf(p).name].join(' ').toLowerCase().indexOf(q) >= 0; });
+  }
+  function staff() {
+    return U.field('Search', '<input id="adWho" type="search" value="' + esc(view.who) + '" placeholder="Name, phone, email or business" />') + '<div id="adPeople">' + U.skel() + '</div>';
+  }
+  function drawPeople() {
+    var list = foundPeople(), here = list.filter(function (p) { return p.status !== 'exited'; }).length;
+    $('#adPeople').innerHTML = '<div class="card"><div class="kpi">' + U.kpi('Employees', list.length) + U.kpi('Working', here) + U.kpi('Left', list.length - here) + '</div></div>' + personList(list);
+    wireRows();
+  }
+  function servedText(from, to) {
+    var n = Math.max(0, Salary.monthsBetween(from, to)), y = Math.floor(n / 12), m = n % 12;
+    var part = function (k, word) { return k ? k + ' ' + word + (k === 1 ? '' : 's') : ''; };
+    return [part(y, 'year'), part(m, 'month')].filter(Boolean).join(' ') || 'Less than a month';
+  }
+  function renderPerson() {
+    if (!view.person) { App.go('admin'); return; }
+    $('#app').innerHTML = U.appbar('Employee', { back: true }) + '<div class="screen"><div id="adBody">' + U.skel() + '</div></div>';
+    App.wireBar();
+    load('adminStaff', function () {
+      loadPeople(onRoute('adminStaff', function () {
+        var p = people.list.filter(function (x) { return keyOf(x) === view.person; })[0];
+        if (!p) { $('#adBody').innerHTML = '<div class="empty small">This employee was removed by their employer.</div>'; return; }
+        drawPerson(p);
+      }), '#adBody');
+    });
+  }
+  function drawPerson(p) {
+    var b = bizOf(p), s = stateOf(p), today = Rules.localDateOf(Date.now(), 330), set = Rules.settingsOf(b.settings);
+    var end = p.lastWorkingDay && p.lastWorkingDay < today ? p.lastWorkingDay : today;
+    var spans = (p.stints || []).slice().reverse().map(function (x) { return '<div class="list-row"><span>' + U.fmtDate(x.joinedAt) + ' – ' + U.fmtDate(x.endedAt) + '</span></div>'; }).join('');
+    var others = p.email ? people.list.filter(function (x) { return x.email === p.email && keyOf(x) !== keyOf(p); }) : [];
+    $('#adBody').innerHTML =
+      '<div class="card"><div class="row between"><h2 translate="no" style="margin:0;overflow-wrap:anywhere">' + esc(p.name) + '</h2>' + U.badge(s[0], s[1]) + '</div>' +
+      row('Phone', p.phone && '<a class="link" translate="no" href="tel:' + esc(p.phone) + '">' + esc(p.phone) + '</a>') +
+      row('Email', p.email && '<a class="link" translate="no" style="overflow-wrap:anywhere" href="mailto:' + esc(p.email) + '">' + esc(p.email) + '</a>') +
+      row('Joined in the app', '<span id="adJoined">…</span>') + '</div>' +
+      '<h2 class="section">Works at</h2><div class="card list">' + U.listBtn('data-shop="' + esc(b.id) + '"', 'store', own(b.name), own([b.ownerName, b.ownerPhone, b.city].filter(Boolean).join(' · '))) + '</div>' +
+      '<h2 class="section">Work</h2><div class="card">' +
+      row(s[0] === 'Upcoming' ? 'Joins on' : 'Working since', p.joiningDate && U.fmtDate(p.joiningDate)) +
+      row('Time worked', p.joiningDate && s[0] !== 'Upcoming' && '<span>' + servedText(p.joiningDate, end) + '</span>') +
+      row('Last working day', p.lastWorkingDay && U.fmtDate(p.lastWorkingDay)) + row('Reason', p.exitReason && own(p.exitReason)) +
+      row('Shift', U.fmtHM(p.shiftStart || set.openTime) + ' – ' + U.fmtHM(p.shiftEnd || set.closeTime)) +
+      row('Weekly off', p.weekOffDay == null ? 'None' : DAYS[p.weekOffDay]) + row('Store locations', '<span id="adAt">…</span>') +
+      row('Attendance', p.blocked && 'Paused: the employer needs a plan') + row('Added on', day(p.createdAt)) + '</div>' +
+      (spans ? '<h2 class="section">Worked here before</h2><div class="card list">' + spans + '</div>' : '') +
+      (others.length ? '<h2 class="section">Other jobs on StaffKart</h2>' + personList(others) : '');
+    wireRows();
+    var put = function (sel, html) { if ($(sel)) $(sel).innerHTML = html; };
+    Biz.joinedAppAt(p.bizId, p.id).then(function (at) { put('#adJoined', at ? day(at) : 'Not yet'); }).catch(function (e) { put('#adJoined', esc(U.errText(e))); });
+    Biz.storesOf(p.bizId).then(function (list) {
+      var at = (p.storeIds || []).length ? list.filter(function (x) { return p.storeIds.indexOf(x.id) >= 0; }) : list; // none chosen: any store
+      put('#adAt', at.length ? at.map(function (x) { return own(x.name); }).join('<br>') : 'No store yet');
+    }).catch(function (e) { put('#adAt', esc(U.errText(e))); });
+  }
+
+  function subs() {
+    var list = data.shops.filter(function (b) { return view.kind === 'all' || kindOf(b) === view.kind; })
+      .sort(function (a, b) { return (Biz.subscription(a).ends || Infinity) - (Biz.subscription(b).ends || Infinity) || 0; });
+    return '<div class="tabs">' + [['all', ['All']]].concat(Object.keys(KINDS).map(function (k) { return [k, KINDS[k]]; })).map(function (k) {
+      return '<button data-kind="' + k[0] + '" aria-pressed="' + (view.kind === k[0]) + '"' + (view.kind === k[0] ? ' class="active"' : '') + '>' + k[1][0] + '</button>'; }).join('') + '</div>' + shopList(list);
+  }
+  function orders() {
+    return '<div class="card list">' + U.kv('In all', rupees(sum(data.orders))) + '</div>' + orderList(data.orders) +
+      '<p class="hint">Open an employer to add a payment. Payments through Google Play and the App Store are added by themselves once plans are on sale there.</p>';
+  }
+  function num(id, v, label) { return '<input id="' + id + '" type="number" inputmode="numeric" min="1" step="1" value="' + v + '" aria-label="' + esc(I18N.t(label)) + '" />'; }
+  function prices() {
+    var p = data.prices;
+    return '<form class="card" id="adPrices" novalidate><div class="price-grid"><span></span><span class="small muted">₹ a month</span><span class="small muted">₹ a year</span>' +
+      offered().map(function (t) {
+        return '<strong>' + Biz.planName(t) + '</strong>' + num('adM-' + t, p[t].m, 'Price a month') + num('adY-' + t, p[t].y, 'Price a year');
+      }).join('') + '</div>' +
+      U.field('HR and tax add-on: ₹ a month for each employee', num('adExtra', p.extra, 'HR and tax add-on: ₹ a month for each employee')) +
+      '<label class="check-row"><input type="checkbox" class="cb" id="adGst"' + (p.gst ? ' checked' : '') + ' /><span>Show “+ 18% GST” with every price</span></label>' +
+      '<p class="hint">Turn this on only once you have a GST number.</p>' +
+      '<div class="err" id="adErr" role="alert"></div><button class="btn" id="adSave">Save prices</button>' +
+      '<p class="hint">Owners see new prices the next time they open Plans. Once plans are sold through Google Play, change the price in Play Console: that is what people pay.</p></form>';
+  }
+  // A whole number in a field, or null (and the field is marked)
+  function whole(id, max) {
+    var el = $('#' + id), v = el.value.trim(), ok = /^\d+$/.test(v) && +v >= 1 && +v <= max;
+    if (ok) el.removeAttribute('aria-invalid'); else el.setAttribute('aria-invalid', 'true');
+    return ok ? +v : null;
+  }
+  function wirePrices() {
+    $('#adPrices').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      // Same limits as validPrices in firestore.rules
+      var out = { gst: $('#adGst').checked };
+      offered().forEach(function (t) { out[t] = { m: whole('adM-' + t, 100000), y: whole('adY-' + t, 1000000) }; });
+      out.extra = whole('adExtra', 1000);
+      var bad = $('#adPrices [aria-invalid]');
+      $('#adErr').textContent = bad ? I18N.t('Write every price in whole rupees, 1 or more.') : '';
+      if (bad) { bad.focus(); return; }
+      U.busy($('#adSave'), true);
+      Biz.savePlanPrices(out).then(function () { data.prices = out; U.toast('Prices saved'); }, function (e) { if ($('#adErr')) $('#adErr').textContent = U.errText(e); })
+        .then(function () { if ($('#adSave')) U.busy($('#adSave'), false); });
+    });
+  }
+
+  // ---------- one business ----------
+  function row(label, html) { return html ? '<div class="list-row"><span class="muted">' + label + '</span><strong>' + html + '</strong></div>' : ''; }
+  function renderShop() {
+    if (!view.shop) { App.go('admin'); return; }
+    $('#app').innerHTML = U.appbar('Employer', { back: true }) + '<div class="screen"><div id="adBody">' + U.skel() + '</div></div>';
+    App.wireBar();
+    load('adminShop', function () {
+      var b = data.shops.filter(function (x) { return x.id === view.shop; })[0];
+      if (!b) { $('#adBody').innerHTML = '<div class="empty small">This business was deleted.</div>'; return; }
+      drawShop(b);
+    });
+  }
+  function drawShop(b) {
+    var s = Biz.subscription(b), k = KINDS[s.kind], set = Rules.settingsOf(b.settings);
+    var text = function (v) { return v ? own(v) : ''; };
+    var href = function (url, label) { return '<a class="link" target="_blank" rel="noopener" href="' + esc(url) + '">' + label + '</a>'; };
+    var mine = data.orders.filter(function (o) { return o.bizId === b.id; });
+    var plans = function (list, sel) { return list.map(function (t) { return '<option value="' + t + '"' + (t === sel ? ' selected' : '') + '>' + Biz.planName(t) + '</option>'; }).join(''); };
+    var pick = offered().indexOf(s.tier) >= 0 && s.kind !== 'trial' ? s.tier : offered().filter(function (t) { return Rules.PLANS[t] >= (b.activeStaff || 0); })[0] || 'max';
+    $('#adBody').innerHTML =
+      '<div class="card"><div class="row between"><h2 translate="no" style="margin:0">' + esc(b.name) + '</h2>' + U.badge(k[0], k[1]) + '</div>' +
+      row('Owner', text(b.ownerName)) +
+      row('Phone', b.ownerPhone && '<a class="link" translate="no" href="tel:' + esc(b.ownerPhone) + '">' + esc(b.ownerPhone) + '</a>') +
+      row('Email', b.ownerEmail && '<a class="link" translate="no" href="mailto:' + esc(b.ownerEmail) + '">' + esc(b.ownerEmail) + '</a>') +
+      row('Business domain', esc(categoryOf(b))) + row('Type of business', text(b.type)) + row('City', text(b.city)) + row('Address', text(b.address)) +
+      row('Google Maps', b.mapsUrl && href(b.mapsUrl, 'Open')) +
+      row('Shop hours', U.fmtHM(set.openTime) + ' – ' + U.fmtHM(set.closeTime)) +
+      row('Working staff', String(b.activeStaff || 0)) + row('Staff when they joined', String(b.staffCountDeclared || 0)) +
+      row('Joined StaffKart on', day(b.createdAt)) + row('Agreed to the Terms on', b.terms && day(b.terms.at)) +
+      row('Wants the add-on', b.extraWish ? '<span>Yes</span>' : '') + '</div>' +
+      '<h2 class="section">Store locations</h2><div id="adStores">' + U.skel('rows') + '</div>' +
+      '<h2 class="section">Subscription</h2><div class="card">' + row('Plan', '<span>' + Biz.planLabel(b) + '</span>') +
+      row('Free trial started on', day(b.trialStartedAt)) + row(s.kind === 'ended' ? 'Ended on' : 'Ends on', day(s.ends)) +
+      '<div style="margin-top:14px">' + U.field('Give a plan for free', '<select id="adTier">' + plans(['free'].concat(offered(), 'pro'), s.kind === 'ended' ? pick : s.tier) + '</select>') +
+      U.field('For how long', '<select id="adDays"><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option></select>') +
+      '<button class="btn secondary" id="adGive">Change plan</button></div></div>' +
+      '<h2 class="section">Add a payment</h2><form class="card" id="adPay" novalidate>' +
+      U.field('Plan', '<select id="apTier">' + plans(offered(), pick) + '</select>') +
+      U.field('Paid for', '<select id="apPeriod"><option value="month">1 month</option><option value="year">1 year</option></select>') +
+      U.field('Amount received (₹)', num('apAmount', data.prices[pick].m, 'Amount received (₹)')) +
+      U.field('Paid by', '<select id="apMethod">' + METHODS.map(function (m) { return '<option value="' + m + '">' + m + '</option>'; }).join('') + '</select>') +
+      U.field('Payment reference (optional)', '<input id="apRef" maxlength="80" />') +
+      '<p class="hint" id="apUntil"></p><div class="err" id="apErr" role="alert"></div><button class="btn" id="apSave">Save payment</button></form>' +
+      '<h2 class="section">Orders</h2>' + orderList(mine, true);
+    Biz.storesOf(b.id).then(function (list) {
+      if (!$('#adStores')) return;
+      $('#adStores').innerHTML = list.length ? '<div class="card">' + list.map(function (x) {
+        return '<div class="list-row"><span>' + own(x.name) + (x.address ? '<br><span class="small muted" translate="no">' + esc(x.address) + '</span>' : '') + '</span>' +
+          href('https://www.google.com/maps?q=' + x.lat + ',' + x.lng, 'Open map') + '</div>'; }).join('') + '</div>' : '<div class="empty small">No store location yet.</div>';
+    }).catch(function (e) { if ($('#adStores')) $('#adStores').innerHTML = '<div class="empty small">' + esc(U.errText(e)) + '</div>'; });
+
+    var until = function () { $('#apUntil').textContent = I18N.t('The plan will run until {d}.', { d: day(Biz.paidUntil(b, $('#apPeriod').value)) }); };
+    var price = function () { $('#apAmount').value = data.prices[$('#apTier').value][$('#apPeriod').value === 'year' ? 'y' : 'm']; until(); };
+    until();
+    $('#apTier').addEventListener('change', price); $('#apPeriod').addEventListener('change', price);
+    var again = function (msg) { return function () { U.toast(msg); onRoute('adminShop', renderShop)(); }; };
+    $('#adPay').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var amount = whole('apAmount', 1000000);
+      $('#apErr').textContent = amount ? '' : I18N.t('Write the amount in whole rupees, 1 or more.');
+      if (!amount) { $('#apAmount').focus(); return; }
+      U.busy($('#apSave'), true);
+      Biz.recordPayment(b, { tier: $('#apTier').value, period: $('#apPeriod').value, amount: amount, method: $('#apMethod').value, ref: $('#apRef').value.trim() })
+        .then(again('Payment saved'), function (e) { if ($('#apErr')) { $('#apErr').textContent = U.errText(e); U.busy($('#apSave'), false); } });
+    });
+    $('#adGive').addEventListener('click', function () {
+      var tier = $('#adTier').value, stop = tier === 'free';
+      (stop ? U.confirmBox('Stop this plan?', 'Their staff cannot mark attendance or apply for leave until they have a plan again.', 'Stop plan', true) : Promise.resolve(true)).then(function (ok) {
+        if (ok) return Biz.adminSetPlan(b.id, tier, +$('#adDays').value).then(again('Plan updated'));
+      }).catch(function (e) { U.toast(U.errText(e)); });
+    });
+    $all('[data-refund]').forEach(function (x) {
+      x.addEventListener('click', function () {
+        U.confirmBox('Mark as refunded?', 'This only records it. Send the money back yourself, and change the plan above if it should stop.', 'Mark refunded').then(function (ok) {
+          if (ok) return Biz.refundOrder(x.getAttribute('data-refund')).then(again('Marked as refunded'));
+        }).catch(function (e) { U.toast(U.errText(e)); });
+      });
+    });
+  }
+  function categoryOf(b) { return I18N.t(Owner.categoryLabel(b.category)); }
+
+  return { menu: menu, show: show, link: link, profiles: profiles, render: render, renderShop: renderShop, renderPerson: renderPerson };
+})();
