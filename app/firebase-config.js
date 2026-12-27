@@ -38,6 +38,6 @@ window.APP_CONFIG = {
     address: 'Thakurpur Road, near SBI ATM, Joshi Gali, Dehradun, Uttarakhand 248007, India',
     website: 'https://staffkart.in/',
     // Version of the Terms and Privacy Notice that owners accept and staff acknowledge
-    version: '2027-01-02'
+    version: '2026-12-24'
   }
 };
