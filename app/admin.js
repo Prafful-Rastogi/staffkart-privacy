@@ -22,11 +22,13 @@ window.Admin = (function () {
   function sum(orders) { return orders.reduce(function (n, o) { return n + (o.status === 'paid' ? o.amount : 0); }, 0); }
   function rupees(n) { return U.money(Math.round(n)); }
 
+  // On the website the admin has an address of their own; in the phone app the panel opens in place
+  function open() { if (/(^|\.)staffkart\.in$/.test(location.hostname)) location.href = 'https://admin.staffkart.in/app/'; else App.go('admin'); }
   function link(sel) {
     Biz.isAdmin().then(function (yes) {
       if (!yes || !$(sel)) return;
       $(sel).innerHTML = '<h2 class="section">StaffKart team</h2><div class="card list">' + U.listBtn('id="goAdmin"', 'shield', 'Admin panel', 'Employers, employees, orders and prices') + '</div>';
-      $('#goAdmin').addEventListener('click', function () { App.go('admin'); });
+      $('#goAdmin').addEventListener('click', open);
     });
   }
 
@@ -427,5 +429,5 @@ window.Admin = (function () {
   }
   function categoryOf(b) { return I18N.t(Owner.categoryLabel(b.category)); }
 
-  return { menu: menu, show: show, link: link, profiles: profiles, render: render, renderShop: renderShop, renderPerson: renderPerson };
+  return { open: open, menu: menu, show: show, link: link, profiles: profiles, render: render, renderShop: renderShop, renderPerson: renderPerson };
 })();

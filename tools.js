@@ -11,11 +11,6 @@
   var DAYS = T(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार']);
   var SHORT = T(['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], ['र', 'सो', 'मं', 'बु', 'गु', 'शु', 'श']);
 
-  // The menu closes on a link, on Escape and on a tap beside it (the dimmed page is part of its button)
-  var menu = document.querySelector('.menu');
-  menu.addEventListener('click', function (e) { if (e.target.closest('a')) menu.open = false; });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
-
   // month, year and weekly off lists
   var now = new Date();
   function options(sel, list, chosen) { list.forEach(function (x) { sel.add(new Option(x[1], x[0], x[0] === chosen, x[0] === chosen)); }); }

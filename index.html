@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>if (/^admin\./.test(location.hostname)) location.replace("/app/");</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StaffKart: staff attendance, leave and salary for shops</title>
 <meta name="description" content="StaffKart is the phone app that keeps a shop’s attendance and works out every salary from it. For shops and small businesses in India, in Hindi and English.">
@@ -50,22 +51,18 @@ header, section, footer { padding-inline: var(--edge); }
 
 /* ---------- first screen: the name, the promise, and a register that works ---------- */
 .top { background: var(--blue); color: #fff; padding-bottom: clamp(56px, 7vw, 112px); position: relative; overflow: hidden; }
-.top nav { display: flex; align-items: center; gap: 4px clamp(14px, 2.4vw, 36px); padding-block: 14px; font: 600 var(--s-small)/1 var(--head); position: relative; z-index: 1; }
+.top nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px clamp(14px, 2.4vw, 36px); padding-block: 14px; font: 600 var(--s-small)/1 var(--head); position: relative; z-index: 1; }
 .top nav a { text-decoration: none; padding: 14px 0; position: relative; }
 .top nav a:not(.home):not(.book)::after { content: ''; position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; }
 .top nav a.home { margin: 0 auto 0 -6px; padding: 0; line-height: 0; }
 .top nav img { width: 44px; }
 .top nav a.book { background: #fff; color: var(--ink); border-radius: 99px; padding: 14px 18px; white-space: nowrap; }
-/* three lines at the side: the menu slides in over the page */
-.menu summary { display: grid; place-items: center; width: 48px; height: 48px; margin-left: -11px; border-radius: 14px; list-style: none; cursor: pointer; position: relative; z-index: 2; }
-.menu summary::-webkit-details-marker { display: none; }
-.menu[open] summary::before { content: ''; position: fixed; inset: 0; background: rgba(11, 23, 54, .55); cursor: default; animation: menuDim .25s ease both; }
-.menu .panel { position: fixed; z-index: 3; inset: 0 auto 0 0; display: flex; flex-direction: column; width: min(330px, 82vw); padding: 28px 16px; overflow-y: auto; color: #fff; background: #0B1736; animation: menuIn .32s cubic-bezier(.2, .8, .2, 1) both; }
-.top nav .menu .panel a { display: block; padding: 17px 14px; border-radius: 14px; font: 600 20px/1.2 Poppins, system-ui, sans-serif; text-decoration: none; }
-.top nav .menu .panel a::after { display: none; }
-.top nav .menu .panel a:hover, .top nav .menu .panel a:focus-visible, .top nav .menu .panel a[aria-current] { background: rgba(255, 255, 255, .12); }
-@keyframes menuIn { from { transform: translateX(-100%); } } @keyframes menuDim { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .menu .panel, .menu[open] summary::before { animation: none; } }
+/* the menu: beside the logo on a computer, a row of its own under it on a phone */
+.top nav .links { order: 9; flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font: 600 clamp(14px, 3.9vw, 16px)/1 Poppins, system-ui, sans-serif; }
+.top nav .links a { padding: 14px 0; white-space: nowrap; }
+.top nav .links a.wide { display: none; }
+@media (min-width: 600px) { .top nav .links { justify-content: flex-start; column-gap: 28px; } }
+@media (min-width: 1000px) { .top nav a.home { margin-right: 0; } .top nav .links { order: 0; flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-start; gap: clamp(18px, 2vw, 32px); margin-left: clamp(8px, 1.4vw, 24px); font-size: 16px; } .top nav .links a.wide { display: block; } }
 .top nav { z-index: 20; }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(40px, 5vw, 72px); padding-top: clamp(16px, 3vw, 48px); position: relative; z-index: 1; }
 .hero h1 { font-size: var(--s-h1); line-height: .9; letter-spacing: -.055em; margin-left: -.05em; }
@@ -418,19 +415,15 @@ html:not(.js) .holder { grid-auto-flow: column; } html:not(.js) .facts p { grid-
 <body>
 <header class="top">
 <nav aria-label="Main">
-<details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></summary><div class="panel">
-<a href="#day">How it works</a>
+<a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart home" width="44" height="44"></a>
+<div class="links">
+<a href="#day" class="wide">How it works</a>
 <a href="#features">Features</a>
 <a href="plans.html">Plans</a>
 <a href="jobs.html">Jobs</a>
 <a href="tools.html">Free tools</a>
-<a href="#demo">Book a demo</a>
 <a href="#contact">Contact</a>
-<a href="privacy.html">Privacy</a>
-<a href="grievance.html">Help</a>
-<a href="app/">Sign in</a>
-</div></details>
-<a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart home" width="44" height="44"></a>
+</div>
 <a href="app/" class="in">Sign in</a>
 <a href="#demo" class="book">Book a demo</a>
 </nav>
@@ -669,11 +662,6 @@ html:not(.js) .holder { grid-auto-flow: column; } html:not(.js) .facts p { grid-
 </footer>
 
 
-<script>
-// The menu closes on a link, on Escape and on a tap beside it (the dimmed page is part of its button)
-(function () { var m = document.querySelector('.menu'); m.addEventListener('click', function (e) { if (e.target.closest('a')) m.open = false; });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && m.open) { m.open = false; m.querySelector('summary').focus(); } }); })();
-</script>
 <script src="salary.js"></script>
 <script>
 (function () {

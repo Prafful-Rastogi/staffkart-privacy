@@ -6,6 +6,8 @@
  */
 I18N.add({
   // ---------- on a computer (staffkart.in/app) ----------
+  'StaffKart admin': 'StaffKart एडमिन', 'Sign in with the admin’s Gmail. We then send a code to it.': 'एडमिन के Gmail से साइन इन करें। फिर हम उस पर एक कोड भेजेंगे।',
+  'This page is only for the StaffKart admin. If that is you, check the Gmail and the internet.': 'यह पेज सिर्फ़ StaffKart एडमिन के लिए है। अगर आप एडमिन हैं, तो Gmail और इंटरनेट जाँचें।',
   // ---------- jobs: search, saved, alert, skills, resume; the shop's shortlist and notes ----------
   'Best match': 'सबसे सही', 'Nearest': 'सबसे पास', 'Newest': 'सबसे नई', 'Highest pay': 'सबसे ज़्यादा वेतन', 'Any pay': 'कोई भी वेतन', '₹# or more': '₹# या ज़्यादा', 'Any work': 'कोई भी काम', 'Search jobs': 'नौकरी खोजें',
   'Search work, area or shop': 'काम, इलाक़ा या दुकान खोजें', 'Show first': 'पहले दिखाएँ', 'Pay a month': 'महीने का वेतन', 'New for you': 'आपके लिए नई', 'Saved jobs': 'सहेजी नौकरियाँ', 'No saved jobs': 'कोई सहेजी नौकरी नहीं', 'Open a job and tap Save to keep it here.': 'नौकरी खोलें और सहेजें दबाएँ, वह यहाँ रहेगी।',

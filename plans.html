@@ -37,17 +37,13 @@ section, header, footer { padding-inline: var(--edge); }
 .board nav a { text-decoration: none; padding-block: 10px; }
 .board nav a:hover, .board nav a[aria-current] { text-decoration: underline; }
 .board nav a.book { background: #fff; color: #0B1736; border-radius: 99px; padding: 12px 18px; white-space: nowrap; text-decoration: none; }
-/* three lines at the side: the menu slides in over the page */
-.menu summary { display: grid; place-items: center; width: 48px; height: 48px; margin-left: -11px; border-radius: 14px; list-style: none; cursor: pointer; position: relative; z-index: 2; }
-.menu summary::-webkit-details-marker { display: none; }
-.menu[open] summary::before { content: ''; position: fixed; inset: 0; background: rgba(11, 23, 54, .55); cursor: default; animation: menuDim .25s ease both; }
-.menu .panel { position: fixed; z-index: 3; inset: 0 auto 0 0; display: flex; flex-direction: column; width: min(330px, 82vw); padding: 28px 16px; overflow-y: auto; color: #fff; background: #0B1736; animation: menuIn .32s cubic-bezier(.2, .8, .2, 1) both; }
-.board nav .menu .panel a { display: block; padding: 17px 14px; border-radius: 14px; font: 600 20px/1.2 Poppins, system-ui, sans-serif; text-decoration: none; }
-.board nav .menu .panel a::after { display: none; }
-.board nav .menu .panel a:hover, .board nav .menu .panel a:focus-visible, .board nav .menu .panel a[aria-current] { background: rgba(255, 255, 255, .12); }
-@keyframes menuIn { from { transform: translateX(-100%); } } @keyframes menuDim { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .menu .panel, .menu[open] summary::before { animation: none; } }
-.board nav { position: relative; z-index: 20; } .board nav .menu .panel a:hover { text-decoration: none; }
+/* the menu: beside the logo on a computer, a row of its own under it on a phone */
+.board nav .links { order: 9; flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font: 600 clamp(14px, 3.9vw, 16px)/1 Poppins, system-ui, sans-serif; }
+.board nav .links a { padding: 14px 0; white-space: nowrap; }
+.board nav .links a.wide { display: none; }
+@media (min-width: 600px) { .board nav .links { justify-content: flex-start; column-gap: 28px; } }
+@media (min-width: 1000px) { .board nav a.home { margin-right: 0; } .board nav .links { order: 0; flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-start; gap: clamp(18px, 2vw, 32px); margin-left: clamp(8px, 1.4vw, 24px); font-size: 16px; } .board nav .links a.wide { display: block; } }
+.board nav { position: relative; z-index: 20; }
 .say { display: grid; gap: 20px; padding-top: clamp(16px, 2.4vw, 36px); }
 
 /* the plans */
@@ -118,19 +114,15 @@ footer { background: var(--ink); color: #fff; padding-block: clamp(40px, 5vw, 72
 <body>
 <header class="board">
 <nav aria-label="Main">
-<details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></summary><div class="panel">
-<a href="index.html#day">How it works</a>
+<a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart home" width="44" height="44"></a>
+<div class="links">
+<a href="index.html#day" class="wide">How it works</a>
 <a href="index.html#features">Features</a>
 <a href="plans.html" aria-current="page">Plans</a>
 <a href="jobs.html">Jobs</a>
 <a href="tools.html">Free tools</a>
-<a href="index.html#demo">Book a demo</a>
 <a href="#contact">Contact</a>
-<a href="privacy.html">Privacy</a>
-<a href="grievance.html">Help</a>
-<a href="app/">Sign in</a>
-</div></details>
-<a class="home" href="index.html"><img src="glyph.svg" alt="StaffKart home" width="44" height="44"></a>
+</div>
 <a href="app/" class="in">Sign in</a>
 <a href="index.html#demo" class="book">Book a demo</a>
 </nav>
@@ -241,10 +233,5 @@ footer { background: var(--ink); color: #fff; padding-block: clamp(40px, 5vw, 72
 </div>
 <p class="small">StaffKart is run by Prafful Rastogi in India, for people aged 18 and over. Plans and what they cover can change; the app always shows the plan and price before you pay.</p>
 </footer>
-<script>
-// The menu closes on a link, on Escape and on a tap beside it (the dimmed page is part of its button)
-(function () { var m = document.querySelector('.menu'); m.addEventListener('click', function (e) { if (e.target.closest('a')) m.open = false; });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && m.open) { m.open = false; m.querySelector('summary').focus(); } }); })();
-</script>
 </body>
 </html>

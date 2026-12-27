@@ -24,21 +24,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
 .board :focus-visible, footer :focus-visible, .app :focus-visible { outline-color: #fff; }
 
-/* header: the same blue board and side menu as the home page */
+/* header: the same blue board and top menu as the home page */
 .board { background: var(--blue); color: #fff; padding: 0 var(--edge) clamp(88px, 9vw, 128px); }
-.board nav { display: flex; align-items: center; gap: 8px clamp(10px, 2vw, 28px); padding-block: 14px; position: relative; z-index: 20; max-width: 1280px; margin-inline: auto; }
+.board nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px clamp(10px, 2vw, 28px); padding-block: 14px; position: relative; z-index: 20; max-width: 1280px; margin-inline: auto; }
 .board nav a { text-decoration: none; }
 .board a.home { margin-right: auto; line-height: 0; }
 .langs { display: flex; padding: 4px; border-radius: 99px; background: rgba(11, 23, 54, .28); font: 600 14px/1 var(--head); }
 .langs a { display: grid; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 99px; }
 .langs a[aria-current] { background: #fff; color: var(--ink); }
-.menu summary { display: grid; place-items: center; width: 48px; height: 48px; margin-left: -11px; border-radius: 14px; list-style: none; cursor: pointer; position: relative; z-index: 2; }
-.menu summary::-webkit-details-marker { display: none; }
-.menu[open] summary::before { content: ''; position: fixed; inset: 0; background: rgba(11, 23, 54, .55); cursor: default; animation: menuDim .25s ease both; }
-.menu .panel { position: fixed; z-index: 3; inset: 0 auto 0 0; display: flex; flex-direction: column; width: min(330px, 82vw); padding: 28px 16px; overflow-y: auto; background: var(--ink); animation: menuIn .32s var(--ease) both; }
-.board nav .menu .panel a { padding: 15px 14px; border-radius: 14px; font: 600 20px/1.2 var(--head); }
-.board nav .menu .panel a:hover, .board nav .menu .panel a:focus-visible, .board nav .menu .panel a[aria-current] { background: rgba(255, 255, 255, .12); }
-@keyframes menuIn { from { transform: translateX(-100%); } } @keyframes menuDim { from { opacity: 0; } }
+/* the menu: beside the logo on a computer, a row of its own under it on a phone */
+.board nav .links { order: 9; flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font: 600 clamp(14px, 3.9vw, 16px)/1 Poppins, system-ui, sans-serif; }
+.board nav .links a { padding: 14px 0; white-space: nowrap; }
+.board nav .links a.wide { display: none; }
+@media (min-width: 600px) { .board nav .links { justify-content: flex-start; column-gap: 28px; } }
+@media (min-width: 1000px) { .board nav a.home { margin-right: 0; } .board nav .links { order: 0; flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-start; gap: clamp(18px, 2vw, 32px); margin-left: clamp(8px, 1.4vw, 24px); font-size: 16px; } .board nav .links a.wide { display: block; } }
+.board nav a:hover, .board nav .links a[aria-current] { text-decoration: underline; } .board nav .langs a:hover { text-decoration: none; }
+.board nav a.in { padding: 14px 0; font: 600 16px/1 Poppins, system-ui, sans-serif; white-space: nowrap; }
 .say { display: grid; gap: 16px; padding-top: clamp(16px, 3vw, 44px); max-width: 1280px; margin-inline: auto; position: relative; }
 .say .big { font-size: clamp(19px, 1.8vw, 25px); line-height: 1.45; max-width: 46ch; }
 /* the shift ring from the app, beside the title on a wide screen */

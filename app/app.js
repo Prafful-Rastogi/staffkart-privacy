@@ -134,6 +134,28 @@
   }
 
   var leaving = false;
+  // admin.staffkart.in: the same files, but nothing except the admin's sign-in and the admin panel. Not a lock
+  // (firestore.rules is): only a door of its own.
+  var ADMIN_SITE = /^admin\./.test(location.hostname), notAdmin = false;
+  function renderAdminLogin() {
+    app.innerHTML = '<div class="login-wrap"><div class="login-card">' + LOGO + '<h1>StaffKart admin</h1>' +
+      '<p class="sub">Sign in with the admin’s Gmail. We then send a code to it.</p>' +
+      '<button class="btn google" id="lGoogle">' + G_LOGO + 'Continue with Google</button>' +
+      '<div class="err" id="lErr" role="alert">' + (notAdmin ? 'This page is only for the StaffKart admin. If that is you, check the Gmail and the internet.' : '') + '</div></div></div>';
+    wireGoogle();
+  }
+  function wireGoogle() {
+    $('#lGoogle').addEventListener('click', function () {
+      var b = $('#lGoogle'); notAdmin = false; $('#lErr').textContent = ''; U.busy(b, true);
+      Firebase.signInGoogle().then(function (uid) { if (!uid) throw new Error('cancelled'); return afterSignIn(); })
+        .catch(function (e) { var msg = friendlyAuthErr(e); if (msg) $('#lErr').textContent = msg; U.busy(b, false); });
+    });
+  }
+  async function openAdminSite() {
+    app.innerHTML = '<div class="boot">Loading…</div>';
+    if (await Biz.isAdmin()) { go('admin'); return; }
+    notAdmin = true; await Firebase.signOut(); go('login');
+  }
   function renderLogin() {
     // One of the admin's profiles, or the admin, was signed out (or deleted): start again without it
     if (Firebase.profiles().length && !Firebase.isSignedIn()) {
@@ -161,11 +183,7 @@
       '</div><p class="login-foot">By continuing you agree to the <a href="#" data-legal="terms">Terms of Service</a> and ' +
       'the <a href="#" data-legal="privacy">Privacy Notice</a>.</p></div>';
 
-    $('#lGoogle').addEventListener('click', function () {
-      var b = $('#lGoogle'); $('#lErr').textContent = ''; U.busy(b, true);
-      Firebase.signInGoogle().then(function (uid) { if (!uid) throw new Error('cancelled'); return afterSignIn(); })
-        .catch(function (e) { var msg = friendlyAuthErr(e); if (msg) $('#lErr').textContent = msg; U.busy(b, false); });
-    });
+    wireGoogle();
     $('#lLang').addEventListener('click', function () { I18N.set(I18N.isHi() ? 'en' : 'hi'); renderLogin(); });
     $('#lBack').addEventListener('click', askAgain);
     wireLegalLinks();
@@ -189,6 +207,7 @@
   function afterSignIn() {
     if (signingIn) return signingIn;
     signingIn = (async function () {
+      if (ADMIN_SITE) return openAdminSite();
       Store.switchOwner(Firebase.uid()); // whoever signs in: never the salary book of the person before them
       asked = false; // signed out later: asked afresh
       // Opened before on this phone with this login: open at once with what the phone saved last
@@ -475,7 +494,7 @@
   function menuOpen() { return document.body.classList.contains('menu-open'); }
   // On a computer the menu stays open at the side, with the tabs in it. Not on the first screens, which have no menu
   var WIDE = window.matchMedia('(min-width: 1024px)'), NO_SIDE = { boot: 1, login: 1, lang: 1, ask: 1, lock: 1, choose: 1, chooseBiz: 1, ownerSetup: 1, ruleBook: 1 };
-  function wide() { return WIDE.matches && !Firebase.native() && Firebase.isSignedIn() && !NO_SIDE[state.route] && !!role(); }
+  function wide() { return WIDE.matches && !Firebase.native() && Firebase.isSignedIn() && !NO_SIDE[state.route] && (ADMIN_SITE || !!role()); }
   function side() {
     var on = wide();
     if (on && menuOpen()) closeMenu();
@@ -500,7 +519,7 @@
         go1('staffSettings', 'user', 'Profile', 'Photo, resign, account and privacy') + go1('staffProfile', 'idCard', 'My details') + (Device.canPunch() ? row('id="drRemind"', 'bell', 'Set a reminder', 'To check in and check out') : '') + row('id="drRules"', 'book', 'Rule book') + '<div id="drJobs"></div>'
       : kind === 'owner' ? ownerMenu(head, go1, tabs) : head(me, Firebase.email())) +
       row('id="drLang"', 'note', 'Language', I18N.isHi() ? 'हिंदी' : 'English') + row('id="drHelp"', 'help', 'Help') +
-      '<div id="drAdmin"></div>' + (kind === 'admin' ? row('id="drLeave"', 'exit', 'Leave the admin panel') : row('id="drOut"', 'logout', 'Sign out'));
+      '<div id="drAdmin"></div>' + (kind === 'admin' && !ADMIN_SITE ? row('id="drLeave"', 'exit', 'Leave the admin panel') : row('id="drOut"', 'logout', 'Sign out'));
     if (atSide && drawer._side === html) return;
     var had = atSide && drawer.contains(document.activeElement) && document.activeElement.getAttribute('data-go');
     drawer._side = atSide ? html : ''; drawer.innerHTML = html;
@@ -531,7 +550,7 @@
     if (kind !== 'admin') Biz.isAdmin().then(function (yes) {
       if (!yes || !$('#drAdmin')) return;
       $('#drAdmin').innerHTML = row('id="drGoAdmin"', 'shield', 'Admin panel', 'Employers, employees, orders and prices');
-      $('#drGoAdmin').addEventListener('click', function () { go('admin'); });
+      $('#drGoAdmin').addEventListener('click', Admin.open);
     }).catch(function () { /* offline: it is on the Profile screen too */ });
   }
   function ownerMenu(head, go1, tabs) {
@@ -3023,6 +3042,7 @@
   }
   function renderRoute() {
     if (!Firebase.isSignedIn()) {
+      if (ADMIN_SITE) { state.route = 'login'; return renderAdminLogin(); }
       if (!I18N.chosen()) { state.route = 'lang'; return renderLang(); }
       if (!asked && Jobs.linked()) { asked = true; looking = 'job'; }
       if (!asked && !Firebase.profiles().length) { state.route = 'ask'; return renderAsk(); }
@@ -3030,6 +3050,7 @@
     }
     var r = state.route, ro = role();
     if (r === 'boot' || r === 'login') { app.innerHTML = '<div class="boot">Loading…</div>'; return; }
+    if (ADMIN_SITE && !/^admin/.test(r)) { state.route = 'admin'; return Admin.render(); }
     if (r === 'lock') return renderLock();
     if (r === 'me') return renderMe();
     if (r === 'account') return renderAccount();
