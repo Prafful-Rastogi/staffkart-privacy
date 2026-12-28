@@ -417,6 +417,7 @@ window.Admin = (function () {
     });
     $('#adGive').addEventListener('click', function () {
       var tier = $('#adTier').value, stop = tier === 'free';
+      if (stop && (b.plan || {}).source === 'razorpay') return U.toast('This plan is paid through Razorpay and would come back by itself. To end it, refund its last payment in Razorpay.');
       (stop ? U.confirmBox('Stop this plan?', 'Their staff cannot mark attendance or apply for leave until they have a plan again.', 'Stop plan', true)
         : s.ends && s.kind !== 'ended' ? U.confirmBox('Replace the plan they have?', I18N.t('It runs until {d}. That time is not added to the new plan.', { d: day(s.ends) }), 'Replace plan')
         : Promise.resolve(true)).then(function (ok) {

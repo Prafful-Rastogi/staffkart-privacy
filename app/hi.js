@@ -1306,6 +1306,8 @@ I18N.add({
   'Payment received. Your plan shows here in a few minutes. If it does not, tap Check my payment.': 'भुगतान मिल गया। आपका प्लान कुछ मिनट में यहाँ दिखेगा। न दिखे तो “मेरा भुगतान जाँचें” दबाएँ।',
   'You already have this plan or a bigger one until it ends. Nothing was charged.': 'यह प्लान या इससे बड़ा प्लान आपके पास पहले से है, उसके ख़त्म होने तक। कोई पैसा नहीं कटा।',
   'Plans of ₹# or more are paid by card, and your bank asks you to confirm each payment.': '₹# या उससे ज़्यादा के प्लान कार्ड से दिए जाते हैं, और आपका बैंक हर भुगतान की पुष्टि माँगता है।',
+  'A payment for your plan is still being confirmed. Nothing new was charged. Try again in an hour.': 'आपके प्लान का एक भुगतान अभी पक्का हो रहा है। कोई नया पैसा नहीं कटा। एक घंटे बाद फिर कोशिश करें।',
+  'This plan is paid through Razorpay and would come back by itself. To end it, refund its last payment in Razorpay.': 'इस प्लान का भुगतान Razorpay से हुआ है, इसलिए यह अपने आप वापस आ जाएगा। इसे बंद करने के लिए Razorpay में इसका आख़िरी भुगतान लौटाएँ।',
   'You already have this plan.': 'यह प्लान आपके पास पहले से है।', 'Too many tries. Wait an hour and try again.': 'बहुत बार कोशिश हुई। एक घंटे बाद फिर कोशिश करें।',
   'Change your plan?': 'प्लान बदलें?', 'Go on': 'आगे बढ़ें',
   'You pay {a} now for the time until {d}. From then on it is {b} a month.': '{d} तक के समय के लिए अभी {a} देने हैं। उसके बाद हर महीने {b}।',

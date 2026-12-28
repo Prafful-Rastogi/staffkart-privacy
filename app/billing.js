@@ -28,6 +28,7 @@ window.Billing = (function () {
     var r = await Biz.service('/pay/start', { tier: o.tier, per: o.per }), money = function (n) { return UI.money(n); };
     if (r.why === 'have') return { ok: false, message: 'You already have this plan.' };
     if (r.why === 'given') return { ok: false, message: 'You already have this plan or a bigger one until it ends. Nothing was charged.' };
+    if (r.why === 'wait') return { ok: false, message: 'A payment for your plan is still being confirmed. Nothing new was charged. Try again in an hour.' };
     if (r.status === 429) return { ok: false, message: 'Too many tries. Wait an hour and try again.' };
     if (r.status !== 200) return { ok: false, message: DOWN };
     if (r.from) { // another plan while one is running
@@ -42,14 +43,15 @@ window.Billing = (function () {
       new Razorpay({ key: r.key, subscription_id: r.id, name: 'StaffKart', description: Biz.planName(o.tier), prefill: { name: b.ownerName || '', email: b.ownerEmail || '', contact: b.ownerPhone || '' },
         handler: function () { done(true); }, modal: { ondismiss: function () { done(false); } } }).open();
     });
-    if (!paid) return { ok: false, message: '' };
+    // The window can also close, or show an error, after the money was taken: look once then as well.
     // Razorpay can need a few seconds before it says so itself; after that its own message to the service switches the plan on
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < (paid ? 4 : 1); i++) {
       var now = await Biz.service('/pay/refresh');
-      if (now.next && now.next.tier === o.tier && now.next.per === o.per) return { ok: true, message: 'Your new plan starts when the one you have now ends.' };
-      if (now.tier === o.tier) return { ok: true, message: 'Thank you! Your new plan is on.' };
-      await new Promise(function (next) { setTimeout(next, 2000); });
+      if (now.next && now.next.id === r.id) return { ok: true, message: 'Your new plan starts when the one you have now ends.' };
+      if (now.id === r.id) return { ok: true, message: 'Thank you! Your new plan is on.' };
+      if (paid) await new Promise(function (next) { setTimeout(next, 2000); });
     }
+    if (!paid) return { ok: false, message: '' };
     return { ok: true, message: 'Payment received. Your plan shows here in a few minutes. If it does not, tap Check my payment.' };
   }
 
