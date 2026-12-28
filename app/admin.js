@@ -421,7 +421,10 @@ window.Admin = (function () {
       (stop ? U.confirmBox('Stop this plan?', 'Their staff cannot mark attendance or apply for leave until they have a plan again.', 'Stop plan', true)
         : s.ends && s.kind !== 'ended' ? U.confirmBox('Replace the plan they have?', I18N.t('It runs until {d}. That time is not added to the new plan.', { d: day(s.ends) }), 'Replace plan')
         : Promise.resolve(true)).then(function (ok) {
-        if (ok) return Biz.adminSetPlan(b.id, tier, +$('#adDays').value, $('#adUntil').value).then(again('Plan updated'));
+        if (!ok) return;
+        var days = +$('#adDays').value, until = $('#adUntil').value, lock = function (on) { $all('#adTier, #adDays, #adUntil, #adGive').forEach(function (x) { x.disabled = on; }); };
+        lock(true); // until the screen is drawn again: a choice made before that would be lost
+        return Biz.adminSetPlan(b.id, tier, days, until).then(again('Plan updated'), function (e) { lock(false); throw e; });
       }).catch(function (e) { U.toast(U.errText(e)); });
     });
     $all('[data-refund]').forEach(function (x) {
