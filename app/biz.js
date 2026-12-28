@@ -1242,7 +1242,7 @@ window.Directory = (function () {
   }
   function same(a, b) {
     if (a && typeof a.toMillis === 'function') return !!b && typeof b.toMillis === 'function' && a.toMillis() === b.toMillis();
-    return JSON.stringify(a == null ? null : a) === JSON.stringify(b == null ? null : b);
+    return Store.same(a == null ? null : a, b == null ? null : b); // in any order: the database may turn the fields of a list round
   }
 
   async function syncAll() {

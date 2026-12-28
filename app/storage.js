@@ -625,7 +625,7 @@ window.Store = (function () {
 
   return {
     db: db, save: function () { save(_db); }, saveNow: function () { saveNow(_db); },
-    flush: flush, refresh: refresh,
+    flush: flush, refresh: refresh, same: same,
     listEmployees: listEmployees, getEmployee: getEmployee,
     upsertEmployee: upsertEmployee, deleteEmployee: deleteEmployee,
     addAdvance: addAdvance, deleteAdvance: deleteAdvance, advanceOutstanding: advanceOutstanding,
