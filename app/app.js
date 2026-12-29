@@ -131,7 +131,7 @@
       return 'Google sign-in is not set up for this copy of the app (its signing key is not registered in Firebase).';
     }
     if (m.indexOf('network') >= 0 || m.indexOf('offline') >= 0 || m.indexOf('unavailable') >= 0) return 'No internet. Check your connection and try again.';
-    return (e && e.message) ? e.message.replace(/^Firebase:\s*/, '') : 'Sign-in failed. Please try again.';
+    return U.errText(e);
   }
 
   var leaving = false;
@@ -307,7 +307,7 @@
   }
   function renderOffline(e) {
     app.innerHTML = '<div class="login-wrap"><div class="login-card" style="text-align:center">' + LOGO +
-      '<h1>No connection</h1><p class="sub">' + esc(U.errText(e).indexOf('internet') >= 0 || /timeout/.test(String(e && e.message)) ? 'Connect to the internet to sign in the first time.' : U.errText(e)) + '</p>' +
+      '<h1>' + (U.busyErr(e) ? 'Please wait' : 'No connection') + '</h1><p class="sub">' + esc(U.errText(e).indexOf('internet') >= 0 || /timeout/.test(String(e && e.message)) ? 'Connect to the internet to sign in the first time.' : U.errText(e)) + '</p>' +
       '<button class="btn" id="ofRetry">Try again</button><div style="height:10px"></div><button class="btn ghost" id="ofOut">Sign out</button><div id="ofProfiles" style="text-align:left"></div></div></div>';
     if (Firebase.profiles().length) Admin.profiles('#ofProfiles');
     $('#ofRetry').addEventListener('click', function () { afterSignIn(); });

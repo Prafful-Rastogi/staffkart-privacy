@@ -934,6 +934,8 @@ window.Staff = (function () {
       return 'Could not save your ' + (which === 'in' ? 'check-in' : 'check-out') + '. Make sure your phone’s date and time are set to automatic and you are inside the shop, then try again. If it keeps failing, tell your employer.';
     }
     if (/unavailable|offline|network|failed-precondition/i.test(code)) return 'No internet. Attendance needs internet so the time is recorded correctly. Try again when connected.';
+    if (U.busyErr(e)) return which === 'in' ? 'Your check-in was not saved: StaffKart is busy right now. Try again in a few minutes. If it keeps failing, tell your employer.'
+      : 'Your check-out was not saved: StaffKart is busy right now. Try again in a few minutes. If it keeps failing, tell your employer.';
     return U.errText(e);
   }
   // Leaving before the working hours are done: say what the day will count as, and ask why. Gives what goes

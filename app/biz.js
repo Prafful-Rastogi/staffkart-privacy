@@ -1281,12 +1281,12 @@ window.Directory = (function () {
         await F.setDoc(ref, data, { merge: true });
         writes++;
       }
-      // Advances go in a write of their own: where the cloud's rules don't know them yet, only they
-      // are refused (and not tried again until the app restarts), never the directory itself
-      var adv = advancesPayload(emp);
-      if (have && advancesOn && differs(adv, have)) {
+      // Advances go in a write of their own: refused (the other phone was first with the same, so nothing
+      // changes), the same ones are not tried again, and the directory itself still goes out
+      var adv = advancesPayload(emp), json = JSON.stringify(adv);
+      if (have && refused[emp.id] !== json && differs(adv, have)) {
         try { await F.setDoc(ref, adv, { merge: true }); writes++; }
-        catch (e) { advancesOn = false; console.warn('advances not shared', e && e.message); }
+        catch (e) { refused[emp.id] = json; console.warn('advances not shared', e && e.message); }
       }
     }
     // How many work here now, for the app team's list of businesses
@@ -1304,7 +1304,7 @@ window.Directory = (function () {
   function differs(want, have) { return Object.keys(want).some(function (k) { return !same(want[k], have[k]); }); }
   // The staff member's own advances, what is still to repay and how much more they may ask for,
   // while the owner shares payslips and advances
-  var advancesOn = true;
+  var refused = {}; // by employee: the advances the cloud did not take
   function advancesPayload(emp) {
     var on = (Store.db().meta || {}).sharePayslips !== false;
     var owed = Store.advanceOutstanding(emp);

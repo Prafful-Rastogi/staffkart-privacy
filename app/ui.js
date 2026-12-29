@@ -240,13 +240,18 @@ window.UI = (function () {
     DAYS.forEach(function (d, i) { o += '<option value="' + i + '"' + (sel === i ? ' selected' : '') + '>' + d + '</option>'; });
     return o;
   }
+  // The database takes no more for now (its limit for the day is used up)
+  function busyErr(e) { return /resource-exhausted|quota-exceeded|^quota exceeded/i.test(String((e && (e.code || e.message)) || '')); }
   // Friendly message for Firebase errors
   function errText(e) {
     var code = String((e && (e.code || e.message)) || '');
     if (/permission-denied|insufficient permissions/i.test(code)) return 'Not allowed. Your access may have changed. Pull down to refresh or sign in again.';
     if (/unavailable|network|offline|failed-precondition.*offline/i.test(code)) return 'No internet connection. Please try again.';
     if (/deadline|timeout/i.test(code)) return 'The server took too long. Check your internet and try again.';
-    return (e && e.message) ? e.message.replace(/^Firebase:\s*/, '') : 'Something went wrong. Please try again.';
+    if (busyErr(e)) return 'StaffKart is busy right now. Please try again in a little while.';
+    // Only the app's own sentences (plain Errors) are for people: never the words of Firebase or the browser
+    if (!e || !e.message || (e.name && e.name !== 'Error') || /^(Firebase:|auth\/)/.test(e.message)) return 'Something went wrong. Please try again.';
+    return e.message;
   }
 
   // How much of a profile is filled in, with a nudge to finish it (on the Profile screens).
@@ -264,6 +269,6 @@ window.UI = (function () {
     MON: MON, DOW: DOW, DAYS: DAYS, $: $, $all: $all, esc: esc, money: money, fmtDate: fmtDate, fmtDay: fmtDay,
     fmtHM: fmtHM, fmtWhen: fmtWhen, fmtTime: fmtTime, fmtMins: fmtMins, todayISO: todayISO, initials: initials, monthLabel: monthLabel,
     ord: ord, toast: toast, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, field: field,
-    kpi: kpi, kv: kv, COPY_EVERY: COPY_EVERY, badge: badge, appbar: appbar, icon: icon, listBtn: listBtn, empty: empty, chev: chev, dayText: dayText, count: count, avatar: avatar, move: move, chips: chips, onChip: onChip, seg: seg, setSeg: setSeg, roll: roll, skel: skel, busy: busy, weekOptions: weekOptions, errText: errText, fieldMsg: fieldMsg, checkFields: checkFields, liveCheck: liveCheck
+    kpi: kpi, kv: kv, COPY_EVERY: COPY_EVERY, badge: badge, appbar: appbar, icon: icon, listBtn: listBtn, empty: empty, chev: chev, dayText: dayText, count: count, avatar: avatar, move: move, chips: chips, onChip: onChip, seg: seg, setSeg: setSeg, roll: roll, skel: skel, busy: busy, weekOptions: weekOptions, errText: errText, busyErr: busyErr, fieldMsg: fieldMsg, checkFields: checkFields, liveCheck: liveCheck
   };
 })();
