@@ -60,23 +60,10 @@ window.Biz = (function () {
     if (Firebase.uid() !== uid) return next;                       // signed out meanwhile
     if (biz.exists()) { next.role = 'owner'; next.bizId = uid; ctx = next; cache.biz = biz.data(); saveRole(); return ctx; }
     // Staff: the business(es) that registered this verified Google email
-    var email = Firebase.email();
-    if (email && Firebase.emailVerified()) {
-      var snap = await F.getDocs(F.query(F.collectionGroup(db(), 'staff'), F.where('email', '==', email)));
+    if (Firebase.email() && Firebase.emailVerified()) {
+      var mine = await staffRecords(uid), joined = mine.joined;
       if (Firebase.uid() !== uid) return next;
-      var list = snap.docs.map(function (x) { return { bizId: x.ref.parent.parent.id, empId: x.id, staff: x.data() }; });
-      var usable = list.filter(function (m) {
-        var s = m.staff;
-        return s.status === 'active' || (s.accessUntil && ms(s.accessUntil) > now());
-      });
-      // Joined: this login is linked to the record (it accepted the business's rule book). Only
-      // invited: the owner added this Gmail, and the person has not accepted the rules yet.
-      var links = await Promise.all(usable.map(function (m) {
-        return F.getDoc(d('businesses/' + m.bizId + '/members/' + uid)).then(function (x) { return x.exists() ? x.data() : null; }, function () { return null; });
-      }));
-      if (Firebase.uid() !== uid) return next;
-      var joined = usable.filter(function (m, i) { return links[i] && links[i].empId === m.empId; });
-      next.invites = usable.filter(function (m, i) { return m.staff.status === 'active' && !(links[i] && links[i].empId === m.empId); });
+      next.invites = mine.invites;
       next.matches = joined;
       if (joined.length) {
         var pick = null, saved = localStorage.getItem('staffkart.staffBiz.' + uid);
@@ -94,6 +81,28 @@ window.Biz = (function () {
     ctx = next;
     saveRole();
     return ctx;
+  }
+
+  // The staff records with this login's Gmail. Joined: this login is linked to the record (it accepted the business's
+  // rule book). Only invited: the owner added this Gmail, and the person has not accepted the rules yet.
+  async function staffRecords(uid) {
+    var snap = await F.getDocs(F.query(F.collectionGroup(db(), 'staff'), F.where('email', '==', Firebase.email())));
+    var usable = snap.docs.map(function (x) { return { bizId: x.ref.parent.parent.id, empId: x.id, staff: x.data() }; }).filter(function (m) {
+      return m.staff.status === 'active' || (m.staff.accessUntil && ms(m.staff.accessUntil) > now());
+    });
+    var links = await Promise.all(usable.map(function (m) {
+      return F.getDoc(d('businesses/' + m.bizId + '/members/' + uid)).then(function (x) { return x.exists() ? x.data() : null; }, function () { return null; });
+    }));
+    var linked = function (m, i) { return !!links[i] && links[i].empId === m.empId; };
+    return { joined: usable.filter(linked), invites: usable.filter(function (m, i) { return m.staff.status === 'active' && !linked(m, i); }) };
+  }
+  // Asked again while the app is open (the admin's notifications). An owner's account cannot join another shop
+  async function readInvites() {
+    var uid = Firebase.uid();
+    if (ctx.role === 'owner' || !Firebase.email() || !Firebase.emailVerified()) return [];
+    var r = await staffRecords(uid);
+    if (Firebase.uid() === uid) ctx.invites = r.invites;
+    return r.invites;
   }
 
   // The last role is kept per login so the app still opens without internet
@@ -1153,9 +1162,15 @@ window.Biz = (function () {
   async function isAdmin() {
     var uid = Firebase.uid();
     if (uid in adminSaid) return adminSaid[uid];
-    try { await F.getDocFromServer(d('config/admin')); return (adminSaid[uid] = true); }
-    catch (e) { if (e && e.code === 'permission-denied') adminSaid[uid] = false; return false; } // no internet: asked again
+    try { await F.getDocFromServer(d('config/admin')); localStorage.setItem(ADMIN_KEY, uid); return (adminSaid[uid] = true); }
+    catch (e) { // no internet: asked again
+      if (e && e.code === 'permission-denied') { adminSaid[uid] = false; if (localStorage.getItem(ADMIN_KEY) === uid) localStorage.removeItem(ADMIN_KEY); }
+      return false;
+    }
   }
+  // The answer as this phone last heard it, at once: only which screen opens first. What it shows is up to firestore.rules
+  var ADMIN_KEY = 'staffkart.admin';
+  function knownAdmin() { var uid = Firebase.uid(); return !!uid && adminSaid[uid] !== false && localStorage.getItem(ADMIN_KEY) === uid; }
   // Has the emailed code been entered for this sign-in? Only then do the rules let the admin read anything, this included
   async function adminReady() {
     try { await F.getDocFromServer(d('demoRequests/ready')); return true; }
@@ -1271,7 +1286,7 @@ window.Biz = (function () {
     askCorrection: askCorrection, withdrawCorrection: withdrawCorrection, answerCorrection: answerCorrection,
     advanceRoom: advanceRoom, askAdvance: askAdvance, advanceWait: advanceWait, resignDate: resignDate, resign: resign, withdrawRequest: withdrawRequest, answerRequest: answerRequest, clearResignation: clearResignation,
     applyLeave: applyLeave, cancelLeave: cancelLeave, leaveDaysFor: leaveDaysFor, watchLeaveDays: watchLeaveDays, punch: punch, myAttendance: myAttendance,
-    savedRole: savedRole, saveDevice: saveDevice, removeDevice: removeDevice, isAdmin: isAdmin, adminReady: adminReady, adminCode: adminCode, service: service, demoRequests: demoRequests, markDemo: markDemo, removeDemo: removeDemo, purgeDemos: purgeDemos, purge: purge, planPrices: planPrices, savePlanPrices: savePlanPrices, allBusinesses: allBusinesses, allStaff: allStaff, joinedAppAt: joinedAppAt, adminSetPlan: adminSetPlan, allOrders: allOrders, storesOf: storesOf, paidUntil: paidUntil, recordPayment: recordPayment, refundOrder: refundOrder, purgeDeletedAccounts: purgeDeletedAccounts,
+    savedRole: savedRole, saveDevice: saveDevice, removeDevice: removeDevice, isAdmin: isAdmin, knownAdmin: knownAdmin, readInvites: readInvites, adminReady: adminReady, adminCode: adminCode, service: service, demoRequests: demoRequests, markDemo: markDemo, removeDemo: removeDemo, purgeDemos: purgeDemos, purge: purge, planPrices: planPrices, savePlanPrices: savePlanPrices, allBusinesses: allBusinesses, allStaff: allStaff, joinedAppAt: joinedAppAt, adminSetPlan: adminSetPlan, allOrders: allOrders, storesOf: storesOf, paidUntil: paidUntil, recordPayment: recordPayment, refundOrder: refundOrder, purgeDeletedAccounts: purgeDeletedAccounts,
     EXIT_ACCESS_DAYS: EXIT_ACCESS_DAYS, NOTICE_DAYS: NOTICE_DAYS, DAY: DAY
   };
 })();

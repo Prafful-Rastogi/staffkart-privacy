@@ -22,10 +22,8 @@ window.Admin = (function () {
   function sum(orders) { return orders.reduce(function (n, o) { return n + (o.status === 'paid' ? o.amount : 0); }, 0); }
   function rupees(n) { return U.money(Math.round(n)); }
 
-  // On the website the admin has an address of their own; elsewhere (tests) the panel opens in place
-  function open() { if (/(^|\.)staffkart\.in$/.test(location.hostname)) location.href = 'https://admin.staffkart.in/app/'; else App.go('admin'); }
+  function open() { App.go('admin'); }
   function link(sel) {
-    if (!Billing.shown()) return; // the phone app has no plans, orders or prices, so no admin panel
     Biz.isAdmin().then(function (yes) {
       if (!yes || !$(sel)) return;
       $(sel).innerHTML = '<h2 class="section">StaffKart team</h2><div class="card list">' + U.listBtn('id="goAdmin"', 'shield', 'Admin panel', 'Employers, employees, orders and prices') + '</div>';
@@ -81,8 +79,8 @@ window.Admin = (function () {
     }).catch(onRoute(route, function (e) { $('#adBody').innerHTML = '<div class="empty small">' + esc(U.errText(e)) + '</div>'; }));
   }
   function read(route, draw) {
-      return Promise.all([Biz.planPrices(), Biz.allBusinesses(), Biz.allOrders(), Biz.demoRequests()]).then(function (r) {
-        data = { prices: r[0], shops: r[1].sort(function (a, b) { return (Biz.ms(b.createdAt) || 0) - (Biz.ms(a.createdAt) || 0); }), orders: r[2], demos: r[3] };
+      return Promise.all([Biz.planPrices(), Biz.allBusinesses(), Biz.allOrders(), Biz.demoRequests(), Biz.readInvites().catch(function () { return []; })]).then(function (r) {
+        data = { prices: r[0], shops: r[1].sort(function (a, b) { return (Biz.ms(b.createdAt) || 0) - (Biz.ms(a.createdAt) || 0); }), orders: r[2], demos: r[3], invites: r[4] };
         onRoute(route, draw)();
       });
   }
@@ -117,10 +115,12 @@ window.Admin = (function () {
   }
 
   function render() {
-    $('#app').innerHTML = U.appbar('Admin panel', { menu: true, sub: ' ' }) + '<div class="screen"><div id="adBody">' + U.skel() + '</div></div>';
+    $('#app').innerHTML = U.appbar('Admin panel', { menu: true, sub: ' ', right: '<button class="icon-btn bell" id="adBell" aria-label="Notifications">' + U.icon('bell') + '</button>' }) + '<div class="screen"><div id="adBody">' + U.skel() + '</div></div>';
     App.wireBar();
+    $('#adBell').addEventListener('click', function () { App.go('adminNotices'); });
     named();
     load('admin', function () {
+      var was = bellAt(); $('#adBell').innerHTML = U.icon('bell') + U.count(events().filter(function (x) { return x.at > was; }).length);
       Biz.purgeDeletedAccounts().catch(function (e) { console.warn('deleted accounts', e && e.message); });
       Biz.purgeDemos().catch(function (e) { console.warn('demo requests', e && e.message); });
       draw();
@@ -134,6 +134,7 @@ window.Admin = (function () {
     named();
     $('#adBody').innerHTML = { home: home, demos: demos, shops: shops, staff: staff, subs: subs, orders: orders, prices: prices, jobs: function () { return '<div id="adJobs">' + U.skel() + '</div>'; } }[view.tab]();
     if (view.tab === 'jobs') Jobs.adminTab('#adJobs');
+    if (view.tab === 'home') { Insights.picker($('#adPick'), money); money(); }
     if (view.tab === 'home') Jobs.adminNews('#adBody', function () { show('jobs'); });
     if (view.tab === 'shops') {
       $('#adFind').addEventListener('input', function () { view.q = this.value; $('#adList').innerHTML = shopList(found()); wireRows(); });
@@ -177,19 +178,75 @@ window.Admin = (function () {
 
   // ---------- tabs ----------
   function home() {
-    var n = { paid: 0, trial: 0, given: 0, ended: 0 }, month = Rules.localDateOf(Date.now(), 330).slice(0, 7), week = Date.now() + 7 * Biz.DAY;
+    var n = { paid: 0, trial: 0, given: 0, ended: 0 }, week = Date.now() + 7 * Biz.DAY;
     data.shops.forEach(function (b) { n[kindOf(b)]++; });
     var soon = data.shops.filter(function (b) { var s = Biz.subscription(b); return s.kind !== 'ended' && s.ends && s.ends < week; })
       .sort(function (a, b) { return Biz.subscription(a).ends - Biz.subscription(b).ends; });
     var fresh = data.demos.filter(isNew).length;
     return (fresh ? '<div class="card list">' + U.listBtn('id="adNew"', 'phone', fresh + (fresh === 1 ? ' person wants a demo' : ' people want a demo'), 'Call or write to them') + '</div>' : '') +
-      '<div class="card"><div class="kpi">' + U.kpi('Employers', data.shops.length) + U.kpi('Paying', n.paid) + U.kpi('Free trial', n.trial) + '</div></div>' +
-      '<div class="card list">' + U.kv('Given free', n.given) + U.kv('Ended', n.ended) +
+      '<h2 class="section">Employers</h2><div class="card" id="adCount"><div class="kpi">' + U.kpi('Total customers', data.shops.length) + U.kpi('Active customers', data.shops.length - n.ended) + U.kpi('Inactive customers', n.ended) + '</div>' +
+      '<p class="hint">Active: paying, on the free trial or given free. Inactive: the plan or the free trial is over.</p></div>' +
+      '<div class="card list">' + U.kv('Paying', n.paid) + U.kv('Free trial', n.trial) + U.kv('Given free', n.given) +
       U.kv('Working staff', data.shops.reduce(function (x, b) { return x + (b.activeStaff || 0); }, 0)) +
       U.kv('Want the HR and tax add-on', data.shops.filter(function (b) { return b.extraWish; }).length) + '</div>' +
-      '<h2 class="section">Money received</h2><div class="card list">' +
-      U.kv('This month', rupees(sum(data.orders.filter(function (o) { return Rules.localDateOf(Biz.ms(o.paidAt), 330).slice(0, 7) === month; })))) + U.kv('In all', rupees(sum(data.orders))) + '</div>' +
+      '<h2 class="section">Money received</h2><div id="adPick"></div><div id="adMoney"></div>' +
       '<h2 class="section">Ending in 7 days</h2>' + shopList(soon);
+  }
+  // The first payment of each employer, by order id: from then on they are a paying customer
+  function firstPaid() {
+    var seen = {}, first = {};
+    data.orders.slice().sort(function (a, b) { return Biz.ms(a.paidAt) - Biz.ms(b.paidAt); }).forEach(function (o) { if (!seen[o.bizId]) { seen[o.bizId] = true; first[o.id] = true; } });
+    return first;
+  }
+  // What came in on the days chosen above it
+  function money() {
+    var r = Insights.chosen(), first = firstPaid(), isIn = function (v) { var t = Biz.ms(v), x = t && Rules.localDateOf(t, 330); return !!x && x >= r.from && x <= r.to; };
+    var all = data.orders.filter(function (o) { return isIn(o.paidAt); }), got = all.filter(function (o) { return o.status === 'paid'; }), back = all.filter(function (o) { return o.status === 'refunded'; });
+    var fresh = got.filter(function (o) { return first[o.id]; }).length, per = function (p) { return sum(got.filter(function (o) { return o.period === p; })); };
+    var row = function (k, v) { return '<div class="list-row"><span class="muted">' + k + '</span><strong>' + v + '</strong></div>'; };
+    $('#adMoney').innerHTML = '<p class="small muted" style="margin:2px 0 10px">' + esc(U.fmtDate(r.from) + ' → ' + U.fmtDate(r.to)) + '</p>' +
+      '<div class="card"><div class="kpi">' + U.kpi('Money received', rupees(sum(got))) + U.kpi('Payments', got.length) + U.kpi('New paying customers', fresh) + '</div></div>' +
+      '<div class="card list">' + U.kv('New employers', data.shops.filter(function (b) { return isIn(b.createdAt); }).length) + U.kv('Payments from earlier customers', got.length - fresh) +
+      U.kv('From monthly plans', rupees(per('month'))) + U.kv('From yearly plans', rupees(per('year'))) +
+      Object.keys(Rules.PLANS).map(function (t) { var l = got.filter(function (o) { return o.tier === t; }); return l.length ? row('<span>' + Biz.planName(t) + '</span> (' + l.length + ')', rupees(sum(l))) : ''; }).join('') +
+      (back.length ? U.kv('Refunded', rupees(back.reduce(function (n, o) { return n + o.amount; }, 0))) : '') + U.kv('Received in all, any date', rupees(sum(data.orders))) + '</div>';
+  }
+
+  // ---------- behind the bell: what happened, newest first, worked out from what the panel reads anyway ----------
+  // ponytail: seen when the panel is opened; a message on a closed phone needs a push sent by the server
+  function bellKey() { return 'staffkart.adminBell.' + Firebase.uid(); }
+  function bellAt() { return +localStorage.getItem(bellKey()) || 0; }
+  function events() {
+    var now = Date.now(), first = firstPaid(), list = [], add = function (at, ico, name, what, more, to) { if (at && at <= now + 60000 && at > now - 60 * Biz.DAY) list.push({ at: at, ico: ico, name: name, what: what, more: more, to: to }); };
+    var shop = function (id) { return function () { if (data.shops.some(function (b) { return b.id === id; })) { view.shop = id; App.go('adminShop'); } else show('orders'); }; };
+    // waiting for an answer, so however old
+    data.invites.forEach(function (m) { list.push({ at: Biz.ms(m.staff.updatedAt) || now, ico: 'mail', name: m.staff.bizName || 'Business', what: 'Asks you to join as staff', more: '', to: function () { join(m); } }); });
+    data.orders.forEach(function (o) { add(Biz.ms(o.paidAt), 'rupee', o.bizName, o.status === 'refunded' ? 'Refunded' : first[o.id] ? 'New paying customer' : 'Paid again', rupees(o.amount), shop(o.bizId)); });
+    data.demos.filter(isNew).forEach(function (r) { add(Biz.ms(r.at), 'phone', r.name, 'Wants a demo', '', function () { show('demos'); }); });
+    data.shops.forEach(function (b) {
+      var s = Biz.subscription(b);
+      add(Biz.ms(b.createdAt), 'store', b.name, 'New employer registered', '', shop(b.id));
+      if (s.ends) add(s.kind === 'ended' ? s.ends : s.ends - 7 * Biz.DAY, 'clock', b.name, s.kind === 'ended' ? 'The plan is over' : 'The plan ends soon', '', shop(b.id));
+    });
+    return list.sort(function (a, b) { return b.at - a.at; }); // all of the 60 days: many new shops must not push a payment out
+  }
+  // Joining is reading the rule book and accepting it, as for every staff member; first their details, if never given
+  function join(m) {
+    if (/^admin\./.test(location.hostname)) return U.toast('Open StaffKart on your phone or staffkart.in/app to join.');
+    if (Biz.ctx().role !== 'staff' && !Biz.ctx().profile) return App.go('staffProfile');
+    Staff.openInvite(m);
+  }
+  function renderNotices() {
+    $('#app').innerHTML = U.appbar('Notifications', { back: true }) + '<div class="screen"><div id="adBody">' + U.skel() + '</div></div>';
+    App.wireBar();
+    load('adminNotices', function () {
+      var list = events(), was = bellAt();
+      try { localStorage.setItem(bellKey(), Date.now()); } catch (e) { /* no room */ }
+      $('#adBody').innerHTML = list.length ? '<div class="card list" id="adNews">' + list.map(function (x, i) {
+        return U.listBtn('data-ev="' + i + '"', x.ico, own(x.name), '<span>' + x.what + '</span>' + (x.more ? ' · ' + own(x.more) : '') + '<br><span>' + esc(U.fmtWhen(x.at, 330)) + '</span>', x.at > was ? U.badge('New', 'blue') : '');
+      }).join('') + '</div>' : U.empty('bell', 'Nothing new', 'New customers, payments and plans that end show here.');
+      $all('[data-ev]').forEach(function (b) { b.addEventListener('click', function () { list[+b.getAttribute('data-ev')].to(); }); });
+    });
   }
   function shops() {
     return U.field('Search', '<input id="adFind" type="search" value="' + esc(view.q) + '" placeholder="Name, phone, email or city" />') + '<div id="adList">' + shopList(found()) + '</div>';
@@ -476,5 +533,5 @@ window.Admin = (function () {
   }
   function categoryOf(b) { return I18N.t(Owner.categoryLabel(b.category)); }
 
-  return { open: open, menu: menu, show: show, link: link, profiles: profiles, render: render, renderShop: renderShop, renderPerson: renderPerson };
+  return { open: open, menu: menu, show: show, link: link, profiles: profiles, render: render, renderNotices: renderNotices, renderShop: renderShop, renderPerson: renderPerson };
 })();

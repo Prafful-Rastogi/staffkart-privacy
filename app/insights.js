@@ -177,5 +177,5 @@
     $all('[data-in]', out).forEach(function (b) { b.addEventListener('click', function () { App.go('emp', { empId: b.getAttribute('data-in'), tab: 'insights' }); }); });
   }
   function forget() { cache = {}; }
-  return { figures: figures, range: range, personTab: personTab, teamCard: teamCard, wireTeam: wireTeam, forget: forget };
+  return { figures: figures, range: range, personTab: personTab, teamCard: teamCard, wireTeam: wireTeam, forget: forget, picker: picker, chosen: chosen };
 });

@@ -1370,6 +1370,11 @@ I18N.add({
   'Download payslip': 'सैलरी पर्ची डाउनलोड करें', 'Your employer’s plan does not include downloading payslips. Ask your employer about it.': 'आपके मालिक के प्लान में सैलरी पर्ची डाउनलोड करना शामिल नहीं है। अपने मालिक से पूछें।',
   'Downloading payslips is not turned on for your shop. Ask your employer about it.': 'आपकी दुकान के लिए सैलरी पर्ची डाउनलोड करना चालू नहीं है। अपने मालिक से पूछें।', 'Open the StaffKart app on your phone to see the full payslip.': 'पूरी सैलरी पर्ची देखने के लिए फ़ोन पर StaffKart ऐप खोलें।',
   'Salary paid: {x}': 'सैलरी मिली: {x}', 'Payslip ready: {x}': 'सैलरी पर्ची तैयार: {x}',
+  // the admin's home and notifications
+  'Total customers': 'कुल ग्राहक', 'Active customers': 'चालू ग्राहक', 'Inactive customers': 'बंद ग्राहक', 'Active: paying, on the free trial or given free. Inactive: the plan or the free trial is over.': 'चालू: भुगतान कर रहे, फ़्री ट्रायल पर या मुफ़्त दिए गए। बंद: प्लान या फ़्री ट्रायल खत्म हो गया।',
+  'Payments': 'भुगतान', 'New paying customers': 'नए भुगतान करने वाले ग्राहक', 'New employers': 'नए मालिक', 'Payments from earlier customers': 'पुराने ग्राहकों के भुगतान', 'From monthly plans': 'महीने वाले प्लान से', 'From yearly plans': 'साल वाले प्लान से', 'Received in all, any date': 'अब तक कुल मिला',
+  'New paying customer': 'नया भुगतान करने वाला ग्राहक', 'Paid again': 'फिर से भुगतान किया', 'Wants a demo': 'डेमो चाहिए', 'New employer registered': 'नया मालिक जुड़ा', 'The plan is over': 'प्लान खत्म हो गया', 'The plan ends soon': 'प्लान जल्द खत्म होगा', 'Asks you to join as staff': 'आपको स्टाफ़ के रूप में जोड़ना चाहते हैं',
+  'Open StaffKart on your phone or staffkart.in/app to join.': 'जुड़ने के लिए फ़ोन पर StaffKart या staffkart.in/app खोलें।', 'New customers, payments and plans that end show here.': 'नए ग्राहक, भुगतान और खत्म होने वाले प्लान यहाँ दिखते हैं।',
   // the alarm, with the plans that have it
   'Not turned on for your shop': 'आपकी दुकान के लिए चालू नहीं है', 'Your employer’s plan does not include the alarm. Ask your employer about it.': 'आपके मालिक के प्लान में अलार्म शामिल नहीं है। अपने मालिक से पूछें।',
   'The alarm is not turned on for your shop. Ask your employer about it.': 'आपकी दुकान के लिए अलार्म चालू नहीं है। अपने मालिक से पूछें।',

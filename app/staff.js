@@ -459,6 +459,7 @@ window.Staff = (function () {
 
   // Businesses that added this Gmail and are waiting for the person to join, or how to get invited
   var pickedInvite = null;
+  function openInvite(m) { pickedInvite = m; A().go('ruleBook'); }
   function renderInvites() {
     var app = $('#app'), c = Biz.ctx(), list = c.invites || [], joined = c.role === 'staff';
     app.innerHTML = U.appbar(joined ? 'Invitations' : 'Join your workplace', { back: joined }) + '<div class="screen">' +
@@ -1876,6 +1877,6 @@ window.Staff = (function () {
     renderChooseBiz: renderChooseBiz, renderHome: renderHome, renderMyLeaves: renderMyLeaves,
     renderMyAttendance: renderMyAttendance, renderPayslips: renderPayslips, renderSettings: renderSettings, renderDetails: renderDetails,
     remind: remind, remindModal: remindModal, rulesModal: rulesModal, readFile: readFile, watchDecisions: watchDecisions, checkLeave: checkLeave, punch: punch, leaveClosed: leaveClosed, noticeGate: noticeGate,
-    renderProfile: renderProfile, renderInvites: renderInvites, renderRuleBook: renderRuleBook, ruleBookHTML: ruleBookHTML, genderLabel: genderLabel
+    renderProfile: renderProfile, renderInvites: renderInvites, openInvite: openInvite, renderRuleBook: renderRuleBook, ruleBookHTML: ruleBookHTML, genderLabel: genderLabel
   };
 })();

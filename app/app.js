@@ -73,7 +73,7 @@
       '</div></div>';
     function attempt() {
       $('#lkErr').textContent = '';
-      Biometric.verify().then(function () { go('list'); })
+      Biometric.verify().then(function () { land('list'); })
         .catch(function () { $('#lkErr').textContent = 'Not recognised. Try again, or sign in again.'; });
     }
     $('#lkBtn').addEventListener('click', attempt);
@@ -216,7 +216,7 @@
       var saved = Biz.useSavedRole();
       if (saved && (saved.role === 'staff' || Store.ownerUid() === Firebase.uid())) { openSaved(saved); return; }
       app.innerHTML = '<div class="boot">Loading…</div>';
-      var ctx;
+      var ctx, asksAdmin = withTimeout(Biz.isAdmin(), 8000).catch(function () { return false; });
       try { ctx = await withTimeout(Biz.resolveRole(), 15000); }
       catch (e) {
         // Offline: open with the role this login had last time
@@ -224,6 +224,7 @@
         if (!ctx) { renderOffline(e); return; }
         toast('Offline: showing what is saved on this phone');
       }
+      await asksAdmin; // the admin's first screen is the admin panel, whatever else the account is (land)
       if (ctx.role === 'owner') {
         try { await withTimeout(Firebase.pull(), 15000); } catch (e) { console.warn('pull', e && e.message); }
         Firebase.adoptLocalBook();
@@ -231,7 +232,8 @@
         gateWithBiometric();
         return;
       }
-      if (ctx.role === 'staff') { startRole(); go('staffHome'); return; }
+      if (ctx.role === 'staff') { startRole(); land('staffHome'); return; }
+      if (Biz.knownAdmin()) { go('admin'); return; }
       if (ctx.role === 'chooseBiz') { go('chooseBiz'); return; }
       // A staff member who gave their details: their invitations, or how to get one
       if (ctx.profile) { go('invites'); return; }
@@ -241,14 +243,15 @@
       try { pulled = await withTimeout(Firebase.pull(), 15000); } catch (e) { console.warn('pull', e && e.message); }
       var ownBook = Store.listEmployees().length && (!Store.ownerUid() || Store.ownerUid() === Firebase.uid());
       if (pulled === 'pulled' || ownBook) { go('ownerSetup'); return; }
-      // They answered before signing in. The admin has no business: their way to the admin panel is on `choose`
+      // They answered before signing in
       if (looking === 'job' || (!looking && Jobs.seeking())) { go('jobs'); return; }
-      if (looking && !(await withTimeout(Biz.isAdmin(), 8000).catch(function () { return true; }))) { go(looking === 'owner' ? 'ownerSetup' : 'staffProfile'); return; }
+      if (looking) { go(looking === 'owner' ? 'ownerSetup' : 'staffProfile'); return; }
       go('choose');
     })().finally(function () { signingIn = null; });
     signingIn.then(openLink, function () { /* the caller says what went wrong */ });
     return signingIn;
   }
+  function land(route) { go(Biz.knownAdmin() ? 'admin' : route); }
   // They tapped Apply on the website (staffkart.in/jobs.html): on to that very job
   function openLink() {
     if (!Jobs.linked() || !Firebase.isSignedIn()) return;
@@ -263,7 +266,7 @@
       startRole(true);
       gateWithBiometric();
       Firebase.pull().catch(function (e) { console.warn('pull', e && e.message); });
-    } else { startRole(true); go('staffHome'); }
+    } else { startRole(true); land('staffHome'); }
     withTimeout(Biz.resolveRole(), 15000).then(function (ctx) {
       if (Firebase.uid() !== uid) return;
       var same = ctx.role === saved.role && ctx.bizId === saved.bizId && (ctx.role !== 'staff' || ctx.empId === saved.empId);
@@ -368,7 +371,7 @@
   // Where "back" goes from each screen
   var PARENT = {
     emp: 'staff', staff: 'list', settings: 'list', rules: 'settings', payroll: 'list', slip: 'payroll', leaveInbox: 'list', notices: 'list', staffNotices: 'staffHome', today: 'list', asks: 'list',
-    shop: 'settings', stores: 'settings', plan: 'settings', admin: 'me', adminShop: 'admin', adminStaff: 'admin', ownerSetup: 'choose',
+    shop: 'settings', stores: 'settings', plan: 'settings', adminShop: 'admin', adminStaff: 'admin', adminNotices: 'admin', ownerSetup: 'choose',
     staffLeaves: 'staffHome', staffAttendance: 'staffHome', staffPayslips: 'staffHome', staffSettings: 'staffHome',
     staffDetails: 'staffSettings', staffProfile: 'invites', ruleBook: 'invites', invites: 'staffSettings', me: 'list', account: 'me',
     jobs: 'invites', job: 'jobs', jobsMine: 'jobs', jobsMe: 'jobs', hire: 'list', hireCheck: 'hire', hirePost: 'hire', hirePeople: 'hire'
@@ -545,10 +548,10 @@
     on('#drHelp', function () { openLegal('grievance'); });
     on('#drRemind', function () { closeMenu(); Staff.remindModal(); });
     on('#drRules', function () { closeMenu(); Staff.rulesModal(); });
-    on('#drLeave', function () { closeMenu(); go('me'); trail = trail.filter(function (t) { return t.route.indexOf('admin'); }); }); // left: Back does not lead in again
+    on('#drLeave', function () { closeMenu(); go(role() === 'staff' ? 'staffHome' : role() === 'owner' ? 'list' : 'me'); trail = trail.filter(function (t) { return t.route.indexOf('admin'); }); }); // left: Back does not lead in again
     on('#drOut', kind === 'owner' ? signOutAsk : function () { closeMenu(); doLogout(); });
     if ($('#drJobs')) Jobs.entry('#drJobs', kind === 'owner' ? row('', 'briefcase', 'Hire staff', 'Put up a job, free') : row('', 'briefcase', 'Find a job near me'), kind === 'owner' ? 'hire' : 'jobs');
-    if (kind !== 'admin' && Billing.shown()) Biz.isAdmin().then(function (yes) {
+    if (kind !== 'admin') Biz.isAdmin().then(function (yes) {
       if (!yes || !$('#drAdmin')) return;
       $('#drAdmin').innerHTML = row('id="drGoAdmin"', 'shield', 'Admin panel', 'Employers, employees, orders and prices');
       $('#drGoAdmin').addEventListener('click', Admin.open);
@@ -3094,10 +3097,11 @@
     if (r === 'lock') return renderLock();
     if (r === 'me') return renderMe();
     if (r === 'account') return renderAccount();
-    if (/^admin/.test(r) && !Billing.shown()) r = ''; // orders, plans and prices: only on admin.staffkart.in
+    if (/^admin/.test(r) && !Billing.shown() && !Biz.knownAdmin()) r = ''; // plans and prices: in the phone app for the admin alone
     if (r === 'admin') return Admin.render(); // any side: the admin may have no business
     if (r === 'adminShop') return Admin.renderShop();
     if (r === 'adminStaff') return Admin.renderPerson();
+    if (r === 'adminNotices') return Admin.renderNotices();
     // One account is a business or a staff member: each side's screens open only for that side
     if (ro === 'none') {
       if (r === 'choose') return Owner.renderChoose();
@@ -3118,7 +3122,7 @@
   }
 
   function gateWithBiometric() {
-    var target = OWNER_ROUTES[state.route] && state.route !== 'boot' ? state.route : 'list';
+    var target = OWNER_ROUTES[state.route] && state.route !== 'boot' ? state.route : Biz.knownAdmin() ? 'admin' : 'list';
     if (Biometric.enabled()) { Biometric.available().then(function (ok) { go(ok ? 'lock' : target); }); }
     else go(target);
   }
