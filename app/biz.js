@@ -27,7 +27,7 @@ window.Biz = (function () {
   }
 
   var ctx = { role: null, bizId: null, empId: null, matches: [] };
-  var cache = { recentLeaves: null, biz: null, stores: [], closures: {}, staff: {}, staffLoaded: false, myStaff: null, pending: [], upcoming: [], today: {}, photoAt: {}, myLeaves: [], myLeavesLoaded: false, myToday: null, corrections: [], requests: [], myRequests: [], myRequestsLoaded: false, myCorrections: [], myCorrectionsLoaded: false };
+  var cache = { recentLeaves: null, biz: null, stores: [], closures: {}, ownerAway: {}, staff: {}, staffLoaded: false, myStaff: null, pending: [], upcoming: [], today: {}, photoAt: {}, myLeaves: [], myLeavesLoaded: false, myToday: null, corrections: [], requests: [], myRequests: [], myRequestsLoaded: false, myCorrections: [], myCorrectionsLoaded: false };
   var unsubs = [];
   // Listeners that tell "loaded" from "the phone's empty memory copy" also hear metadata-only changes:
   // when the phone opened offline and the server then confirms the same (say, still no leaves), only
@@ -124,7 +124,7 @@ window.Biz = (function () {
     stop();
     localStorage.removeItem(faceKey()); faces = null; faceTried = {};
     ctx = { role: null, bizId: null, empId: null, matches: [] };
-    cache.biz = null; cache.stores = []; cache.closures = {}; cache.staff = {}; cache.staffLoaded = false; cache.myStaff = null; cache.noticeVersion = null;
+    cache.biz = null; cache.stores = []; cache.closures = {}; cache.ownerAway = {}; cache.staff = {}; cache.staffLoaded = false; cache.myStaff = null; cache.noticeVersion = null;
     cache.pending = []; cache.upcoming = []; cache.today = {}; cache.todayLoaded = false; cache.myLeaves = []; cache.myLeavesLoaded = false; cache.myToday = null; cache.corrections = [];
     cache.asks = []; cache.requests = []; cache.myRequests = []; cache.myRequestsLoaded = false; cache.myCorrections = []; cache.myCorrectionsLoaded = false; cache.photoAt = {};
     if (window.Jobs) Jobs.forget();
@@ -276,6 +276,10 @@ window.Biz = (function () {
     unsubs.push(F.onSnapshot(c(B() + '/closures'), function (s) {
       var m = {}; s.docs.forEach(function (x) { m[x.id] = x.data(); }); cache.closures = m; emit('closures');
     }, errs('closures')));
+    // Days the owner is away: { date: { part: 'full' | 'first' | 'second', staffOk } }
+    unsubs.push(F.onSnapshot(c(B() + '/ownerAway'), function (s) {
+      var m = {}; s.docs.forEach(function (x) { m[x.id] = x.data(); }); cache.ownerAway = m; emit('ownerAway');
+    }, errs('ownerAway')));
     if (ctx.role === 'owner') {
       unsubs.push(Firebase.watchBook());
       unsubs.push(F.onSnapshot(c(B() + '/staff'), META, function (s) {
@@ -450,7 +454,20 @@ window.Biz = (function () {
   }
   // A plan is called by what it covers
   function planName(tier) { return tier === 'free' ? 'No plan' : Rules.PLANS[tier] === Infinity ? 'Any number of staff' : Rules.PLANS[tier] + ' staff'; }
-  function planLabel(b) { var s = subscription(b || {}); return s.kind === 'trial' ? 'Free trial' : planName(s.tier); }
+  // With the name the admin gave a variation of it
+  function packName(tier, vname) { return planName(tier) + (vname && tier !== 'free' ? ' · ' + vname : ''); }
+  function planLabel(b) { var s = subscription(b || {}); return s.kind === 'trial' ? 'Free trial' : packName(s.tier, planOf(b).vname); }
+  // The same as HTML: the admin's own words are not translated
+  function planText(b) { var s = subscription(b || {}); return '<span>' + (s.kind === 'trial' ? 'Free trial' : planName(s.tier)) + '</span>' + (planOf(b).vname && s.kind !== 'trial' && s.tier !== 'free' ? ' <span translate="no">· ' + UI.esc(planOf(b).vname) + '</span>' : ''); }
+  // What only a plan that is paid for, or given by the admin, has (Rules.FEATURES). Never the free trial
+  function can(f, b) {
+    b = b || cache.biz; var s = subscription(b || {});
+    return !!b && (s.kind === 'paid' || s.kind === 'given') && Rules.planHas(planOf(b), f);
+  }
+  // Until when staff may download their payslips (ms; 0 = no): in each staff record, so that it ends by itself with the plan
+  var FAR = 4102444800000; // 2100: the plan has no end
+  function pdfUntil() { return can('slips') ? runsUntil(planOf(cache.biz)) || FAR : 0; }
+  function canDownload() { return ctx.role === 'owner' || +(cache.myStaff || {}).pdfUntil > now(); }
 
   // ---------- owner: business ----------
   var DEFAULT_SETTINGS = { tzOffsetMin: 330, openDays: [true, true, true, true, true, true, true], openTime: '10:00', closeTime: '20:00', noticeHours: 6, lateGraceMin: 10, missingOutGraceMin: 60, selfieDays: 45, defaultRadius: 100, leaveCap: 0 };
@@ -526,6 +543,16 @@ window.Biz = (function () {
 
   // ---------- owner: closures ----------
   function addClosure(date, reason) { return F.setDoc(d(B() + '/closures/' + date), { date: date, reason: reason || '', createdAt: F.serverTimestamp() }); }
+  // The owner's own leave: from and to (or one half of a day), and whether staff may take leave then
+  function addOwnerAway(from, to, part, staffOk) {
+    var w = F.writeBatch(db());
+    for (var x = from; x <= to; x = Rules.addDays(x, 1)) w.set(d(B() + '/ownerAway/' + x), { date: x, part: part, staffOk: !!staffOk, createdAt: F.serverTimestamp() });
+    return w.commit();
+  }
+  function removeOwnerAway(dates) {
+    var w = F.writeBatch(db()); dates.forEach(function (x) { w.delete(d(B() + '/ownerAway/' + x)); });
+    return w.commit();
+  }
   function removeClosure(date) { return F.deleteDoc(d(B() + '/closures/' + date)); }
 
   // ---------- owner: leaves ----------
@@ -533,7 +560,7 @@ window.Biz = (function () {
     // From a card drawn before the staff member cancelled: an answer now would bring the leave back
     if (status !== 'cancelled' && (cache.recentLeaves || []).some(function (l) { return l.id === id && byStaff(l); })) return Promise.reject(new Error('They have already cancelled this leave.'));
     var upd = { status: status, decidedAt: F.serverTimestamp(), decidedBy: Firebase.uid() };
-    if (extra && 'waived' in extra) upd.waived = !!extra.waived;
+    if (extra && 'waived' in extra) { upd.waived = !!extra.waived; upd.countAs = extra.countAs || ''; }
     if (extra && extra.note != null) upd.ownerNote = String(extra.note).slice(0, 300);
     return F.updateDoc(d(B() + '/leaves/' + id), upd);
   }
@@ -586,7 +613,7 @@ window.Biz = (function () {
   // instead of two reads per employee. Much quicker, and on a weak connection the difference is
   // between about 10 seconds and never finishing (many reads at once stall there).
   async function periodData(from, to) {
-    from = sinceFirst(from, to);
+    from = sinceFirst(from, to); to = Rules.lateUntil(settings(), to); // a later late day can make an earlier one a half day
     // both at once; Promise.all so that with no internet the second failure is handled too
     var both = await Promise.all([
       fresh(F.query(c(B() + '/attendance'), F.where('date', '>=', from), F.where('date', '<=', to))),
@@ -615,7 +642,7 @@ window.Biz = (function () {
   function ownerFix(empId, date, status, note) {
     var data = { empId: empId, date: date, ownerStatus: status || F.deleteField(), ownerNote: (note || '').slice(0, 300), ownerAt: F.serverTimestamp() };
     if (!status) { data.ownerStatus = F.deleteField(); }
-    delete earlier[ctx.bizId + ' ' + empId + ' ' + today()];
+    delete earlier[ctx.bizId + ' ' + empId + ' ' + today()]; if (window.Insights) Insights.forget();
     return F.setDoc(d(B() + '/attendance/' + empId + '_' + date), data, { merge: true }).then(function () {
       if (date >= today()) return;
       if (status) noOut.list = noOut.list.filter(function (x) { return x.empId !== empId || x.date !== date; });
@@ -638,7 +665,7 @@ window.Biz = (function () {
       Object.keys(cache.staff).forEach(function (id) {
         var att = r.attendance(id);
         Object.keys(att).forEach(function (date) {
-          if (date >= from && att[date].checkIn && !att[date].checkOut && !att[date].ownerStatus) list.push({ bizId: ctx.bizId, empId: id, date: date, att: att[date], leaves: r.leaves(id) });
+          if (date >= from && date < t && att[date].checkIn && !att[date].checkOut && !att[date].ownerStatus) list.push({ bizId: ctx.bizId, empId: id, date: date, att: att[date], leaves: r.leaves(id) });
         });
       });
       var changed = list.length || noOut.list.length;
@@ -780,7 +807,7 @@ window.Biz = (function () {
   }
   function toRulesLeaves(list) {
     return list.map(function (l) {
-      return { id: l.id, from: l.from, to: l.to, duration: l.duration, half: l.half, status: l.status, appliedAt: ms(l.appliedAt), waived: !!l.waived, lateDates: l.lateDates, capDates: l.capDates };
+      return { id: l.id, from: l.from, to: l.to, duration: l.duration, half: l.half, status: l.status, appliedAt: ms(l.appliedAt), waived: !!l.waived, countAs: l.countAs || '', lateDates: l.lateDates, capDates: l.capDates, awayDates: l.awayDates };
     });
   }
 
@@ -798,20 +825,27 @@ window.Biz = (function () {
       status: pick('status') || 'active', attendanceFrom: pick('attendanceFrom'),
       shiftStart: pick('shiftStart'), shiftEnd: pick('shiftEnd'),
       weekOffDay: emp.weekOffDay != null && emp.weekOffDay !== '' ? +emp.weekOffDay : (emp.id ? null : staffDoc.weekOffDay != null ? staffDoc.weekOffDay : null),
-      pausedFrom: staffDoc.pausedFrom || null, pauses: staffDoc.pauses || []
+      pausedFrom: staffDoc.pausedFrom || null, pauses: staffDoc.pauses || [], settled: emp.id ? settledOf(emp) : staffDoc.settled || []
     };
+  }
+  // The last 3 salaries saved: the days each covers and when it was saved first
+  function settledOf(emp) {
+    return (emp.months || []).filter(function (m) { return m.periodStart && m.periodEnd; }).slice(-3).map(function (m) { return { from: m.periodStart, to: m.periodEnd, at: Date.parse(m.createdAt || m.updatedAt) || 0 }; });
   }
   function evaluateWith(emp, staffDoc, from, to, att, apps) {
     return Rules.evaluateRange(from, to, dayCtx(emp, staffDoc, att, apps));
   }
   function dayCtx(emp, staffDoc, att, apps) {
     return {
-      staff: staffCtx(emp, staffDoc), settings: cache.biz && cache.biz.settings, closures: closureList(),
+      staff: staffCtx(emp, staffDoc), settings: cache.biz && cache.biz.settings, closures: closureList(), ownerAway: cache.ownerAway,
       applications: toRulesLeaves(apps || []), attendance: toRulesAttendance(att || {}),
       manualLeaves: ((emp && emp.leaves) || []).map(function (l) { return { date: l.date, type: l.type, duration: l.duration }; }),
       nowMs: now()
     };
   }
+  // What the rule book makes of a request ([{ date, kind, days, why }]), and of staying away on a day ({ status, why })
+  function leaveAs(l, staffDoc) { return Rules.leaveAs(toRulesLeaves([l])[0], dayCtx(Store.getEmployee(l.empId) || {}, staffDoc || cache.staff[l.empId], {}, [])); }
+  function byRuleBook(emp, date, days, apps) { return Rules.byRuleBook(date, days, dayCtx(emp, cache.staff[emp.id], {}, apps)); }
   // Staff: how today counts, or would count if they checked out at outAt (ms)
   function myDay(outAt) {
     var a = Object.assign({}, cache.myToday);
@@ -830,7 +864,7 @@ window.Biz = (function () {
   }
   async function evaluate(emp, staffDoc, from, to, extra) {
     var empId = emp.id || ctx.empId;
-    var att = extra && extra.attendance ? extra.attendance : await attendanceFor(empId, sinceFirst(from, to), to);
+    var att = extra && extra.attendance ? extra.attendance : await attendanceFor(empId, sinceFirst(from, to), Rules.lateUntil(settings(), to));
     var apps = extra && extra.leaves ? extra.leaves : await leavesFor(empId);
     return evaluateWith(emp, staffDoc, from, to, att, apps);
   }
@@ -854,17 +888,47 @@ window.Biz = (function () {
   }
 
   // ---------- owner: payslips shared with staff ----------
-  function publishPayslip(emp, m) {
-    if (!ctx.bizId || ctx.role !== 'owner' || !cache.staff[emp.id]) return Promise.resolve(false);
-    var keys = ['payDate', 'periodStart', 'periodEnd', 'monthlySalary', 'workedDays', 'informedFull', 'informedHalf', 'uninformedFull', 'uninformedHalf',
-      'grossEarned', 'unusedBonus', 'bonusType', 'informedExtraCut', 'uninformedPenalty', 'advanceAdjust', 'totalDeductions', 'netPay', 'netReleased', 'withheld', 'carryForward', 'paidStatus',
-      'variablePay', 'targetPct', 'variableEarned', 'variablePaidOut', 'variablePaidAt', 'payoutCycle', 'variablePayout'];
-    var data = { empName: emp.name, bizName: (cache.biz && cache.biz.name) || '', updatedAt: F.serverTimestamp() };
-    keys.forEach(function (k) { if (m[k] !== undefined) data[k] = m[k]; });
-    return F.setDoc(d(B() + '/staff/' + emp.id + '/payslips/' + m.payDate), data).then(function () { return true; });
+  // Kept in step by Directory: every saved salary of everyone on the staff list, old ones too, so that one that could not
+  // be sent (no internet, or saved before the person was on the list) goes later. This phone remembers what the cloud
+  // has; a person's payslips are read once, the first time. Returns how many were written.
+  var SLIP = ['payDate', 'periodStart', 'periodEnd', 'monthlySalary', 'workedDays', 'informedFull', 'informedHalf', 'uninformedFull', 'uninformedHalf', 'awayFull', 'awayHalf', 'awayCut',
+    'grossEarned', 'unusedBonus', 'bonusType', 'informedExtraCut', 'uninformedPenalty', 'advanceAdjust', 'totalDeductions', 'netPay', 'netReleased', 'withheld', 'carryForward', 'paidStatus',
+    'variablePay', 'targetPct', 'variableEarned', 'variablePaidOut', 'variablePaidAt', 'payoutCycle', 'variablePayout'];
+  var slipsRefused = {};
+  function slipsKey() { return 'staffkart.slips.' + ctx.bizId; }
+  function slipText(m) { return JSON.stringify(SLIP.map(function (k) { return m[k] == null ? null : m[k]; })); }
+  function slipsForget() { localStorage.removeItem(slipsKey()); }
+  async function syncPayslips() {
+    if (!ctx.bizId || ctx.role !== 'owner') return 0;
+    var known = {}, n = 0, emps = Store.listEmployees(), key = slipsKey();
+    try { known = JSON.parse(localStorage.getItem(key)) || {}; } catch (e) { /* read again */ }
+    var keep = function () { try { localStorage.setItem(key, JSON.stringify(known)); } catch (e) { /* no room: read again next time */ } };
+    for (var i = 0; i < emps.length; i++) {
+      var emp = emps[i], months = (emp.months || []).filter(function (m) { return m.payDate; }), path = B() + '/staff/' + emp.id + '/payslips';
+      if (!cache.staff[emp.id] || (!months.length && !known[emp.id])) continue;
+      if (!known[emp.id] || !known[emp.id].read) {
+        var has = await fresh(c(path)), gone = known[emp.id] || {}; known[emp.id] = { read: 1 };
+        has.docs.forEach(function (x) { known[emp.id][x.id] = gone[x.id] === '' ? '' : slipText(x.data()); });
+        keep();
+      }
+      var mine = known[emp.id], dates = {};
+      for (var j = 0; j < months.length; j++) {
+        var m = months[j], text = slipText(m), at = path + '/' + m.payDate; dates[m.payDate] = 1;
+        if (mine[m.payDate] === text || slipsRefused[at] === text) continue;
+        var data = { empName: emp.name, bizName: (cache.biz && cache.biz.name) || '', updatedAt: F.serverTimestamp() };
+        SLIP.forEach(function (k) { if (m[k] !== undefined) data[k] = m[k]; });
+        try { await F.setDoc(d(at), data); mine[m.payDate] = text; keep(); n++; }
+        catch (e) { if (!e || e.code !== 'permission-denied') throw e; slipsRefused[at] = text; console.warn('payslip', e.message); } // never the same one again and again
+      }
+      for (var date of Object.keys(mine)) if (mine[date] === '' && !dates[date]) { await F.deleteDoc(d(path + '/' + date)); delete mine[date]; keep(); } // see removePayslip
+    }
+    return n;
   }
   function removePayslip(empId, payDate) {
     if (!ctx.bizId || ctx.role !== 'owner' || !cache.staff[empId]) return Promise.resolve();
+    try { // written again if a salary is saved for that date once more; and taken away later should it fail now
+      var known = JSON.parse(localStorage.getItem(slipsKey())) || {}; (known[empId] = known[empId] || {})[payDate] = ''; localStorage.setItem(slipsKey(), JSON.stringify(known));
+    } catch (e) { /* read again */ }
     return F.deleteDoc(d(B() + '/staff/' + empId + '/payslips/' + payDate)).catch(function () { /* ignore */ });
   }
   // Every business that has (or had) this Gmail on its staff list: the staff member's own
@@ -963,6 +1027,7 @@ window.Biz = (function () {
       reason: (f.reason || '').slice(0, 500), status: 'pending', appliedAt: F.serverTimestamp()
     };
     if (f.duration === 'half') data.half = f.half === 'second' ? 'second' : 'first';
+    if (f.awayDates && f.awayDates.length) data.awayDates = f.awayDates; // they said yes to these although the owner is away
     await F.runTransaction(db(), async function (tx) { tx.set(ref, data); });
     return ref.id;
   }
@@ -1153,19 +1218,20 @@ window.Biz = (function () {
   // The admin received a payment outside the stores: the order, and the plan it pays for, in one step
   function recordPayment(b, o) {
     var w = F.writeBatch(db());
-    w.set(F.doc(c('orders')), { bizId: b.id, bizName: b.name, tier: o.tier, period: o.period, amount: o.amount, method: o.method, ref: o.ref || '',
+    w.set(F.doc(c('orders')), { bizId: b.id, bizName: b.name, tier: o.tier, vname: o.pack ? o.pack.name : '', period: o.period, amount: o.amount, method: o.method, ref: o.ref || '',
       status: 'paid', paidAt: F.serverTimestamp(), createdBy: Firebase.uid() });
-    w.update(d('businesses/' + b.id), { plan: planBy('paid', o.tier, paidUntil(b, o.period)) });
+    w.update(d('businesses/' + b.id), { plan: planBy('paid', o.tier, paidUntil(b, o.period), o.pack) });
     return w.commit();
   }
   function refundOrder(id) { return F.updateDoc(d('orders/' + id), { status: 'refunded' }); }
-  function planBy(source, tier, until) {
-    return { tier: tier, source: source, grantedBy: Firebase.uid(), expiresAt: until ? F.Timestamp.fromMillis(until) : null,
-      productId: null, store: null, willRenew: false, updatedAt: F.serverTimestamp() };
+  // pack: which variation (Rules.packages); the plan keeps its features as they are today
+  function planBy(source, tier, until, pack) {
+    return Object.assign(pack ? { v: pack.v, vname: pack.name, has: pack.has } : {}, { tier: tier, source: source, grantedBy: Firebase.uid(), expiresAt: until ? F.Timestamp.fromMillis(until) : null,
+      productId: null, store: null, willRenew: false, updatedAt: F.serverTimestamp() });
   }
   // The admin gives a business a plan free, for `days` or through the date `last`; 'free' stops the one it has
-  function adminSetPlan(bizId, tier, days, last) {
-    return F.updateDoc(d('businesses/' + bizId), { plan: planBy('admin', tier, tier !== 'free' && (last ? Rules.atLocal(last, '23:59', 330) : now() + days * DAY)) });
+  function adminSetPlan(bizId, tier, days, last, pack) {
+    return F.updateDoc(d('businesses/' + bizId), { plan: planBy('admin', tier, tier !== 'free' && (last ? Rules.atLocal(last, '23:59', 330) : now() + days * DAY), pack) });
   }
   // Registration details of deleted accounts are kept 180 days (IT Rules 2021 rule 3(1)(h)); an
   // admin's app removes the ones past that (a day's margin, so the rules can tell from the query)
@@ -1197,7 +1263,7 @@ window.Biz = (function () {
     photo: photo, face: face, loadFaces: loadFaces, prunePhotos: prunePhotos, evaluate: evaluate, evaluateWith: evaluateWith, myDay: myDay, dayToday: dayToday, monthRead: monthRead, myDays: myDays, policy: policy, myReminders: myReminders, retakePhoto: retakePhoto, periodData: periodData, staffCtx: staffCtx, hasAppData: hasAppData,
     visiblePending: visiblePending, visibleCancelled: visibleCancelled, visibleAsks: visibleAsks, loadNoOut: loadNoOut, visibleNoOut: visibleNoOut, answerAsks: answerAsks, askPunch: askPunch, askedAt: askedAt, settled: settled, toRulesAttendance: toRulesAttendance, toRulesLeaves: toRulesLeaves,
     fresh: fresh, saveRole: saveRole, savedRole: savedRole, useSavedRole: useSavedRole, savedBizName: savedBizName, forgetRole: forgetRole, clear: clear,
-    publishPayslip: publishPayslip, removePayslip: removePayslip, myPayslips: myPayslips, myJobs: myJobs,
+    sinceFirst: sinceFirst, leaveAs: leaveAs, byRuleBook: byRuleBook, syncPayslips: syncPayslips, slipsForget: slipsForget, settledOf: settledOf, can: can, pdfUntil: pdfUntil, canDownload: canDownload, planText: planText, packName: packName, addOwnerAway: addOwnerAway, removeOwnerAway: removeOwnerAway, removePayslip: removePayslip, myPayslips: myPayslips, myJobs: myJobs,
     askCorrection: askCorrection, withdrawCorrection: withdrawCorrection, answerCorrection: answerCorrection,
     advanceRoom: advanceRoom, askAdvance: askAdvance, advanceWait: advanceWait, resignDate: resignDate, resign: resign, withdrawRequest: withdrawRequest, answerRequest: answerRequest, clearResignation: clearResignation,
     applyLeave: applyLeave, cancelLeave: cancelLeave, leaveDaysFor: leaveDaysFor, watchLeaveDays: watchLeaveDays, punch: punch, myAttendance: myAttendance,
@@ -1236,6 +1302,8 @@ window.Directory = (function () {
       attendanceFrom: emp.attendanceFrom || null,
       payableDay: emp.payableDay || 10,
       stints: (emp.stints || []).slice(-20).map(function (s) { return { joinedAt: s.joinedAt || null, endedAt: s.endedAt || null }; }),
+      settled: Biz.settledOf(emp),
+      pdfUntil: Biz.pdfUntil(),
       // ended by the employer: the reason they gave, which the staff member sees
       exitReason: exited && emp.terminated ? String(emp.terminated.reason === 'Other' ? emp.terminated.note : emp.terminated.reason + (emp.terminated.note ? ': ' + emp.terminated.note : '')).slice(0, 300) : null
     };
@@ -1289,6 +1357,7 @@ window.Directory = (function () {
         catch (e) { refused[emp.id] = json; console.warn('advances not shared', e && e.message); }
       }
     }
+    if ((Store.db().meta || {}).sharePayslips !== false) writes += await Biz.syncPayslips();
     // How many work here now, for the app team's list of businesses
     if (Biz.cache.biz && Biz.cache.biz.activeStaff !== plan.activeCount) {
       await F.updateDoc(F.doc(Firebase.db(), 'businesses/' + ctx.bizId), { activeStaff: plan.activeCount });

@@ -398,7 +398,7 @@ window.Store = (function () {
   }
 
   // ---------- Salary policy (editable rules) ----------
-  var DEFAULT_POLICY = { freeOffs: 4, noLeaveMultiplier: 2, unusedRate: 1, overLimitRate: 1, uninformedRate: 2, offsCutStart: 6, offsGoneAt: 8, advancePct: 30, weekCap: 2 };
+  var DEFAULT_POLICY = { freeOffs: 4, noLeaveMultiplier: 2, unusedRate: 1, overLimitRate: 1, uninformedRate: 2, offsCutStart: 6, offsGoneAt: 8, advancePct: 30, weekCap: 2, ownerAwayRate: 1.5 };
   function getPolicy() {
     var p = _db.policy || {};
     var out = {};

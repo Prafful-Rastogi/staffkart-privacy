@@ -164,7 +164,7 @@ window.Admin = (function () {
   function orderList(list, inShop) {
     return list.length ? '<div class="card list">' + list.map(function (o) {
       return '<div class="list-row" data-order="' + esc(o.id) + '"><span>' + (inShop ? '' : own(o.bizName) + '<br>') +
-        '<span class="small muted"><span>' + Biz.planName(o.tier) + '</span> · <span>' + (o.period === 'year' ? '1 year' : o.period === 'month' ? '1 month' : 'For life') + '</span> · <span>' + day(o.paidAt) + '</span><br><span>' +
+        '<span class="small muted"><span>' + Biz.planName(o.tier) + '</span>' + (o.vname ? ' ' + own(o.vname) : '') + ' · <span>' + (o.period === 'year' ? '1 year' : o.period === 'month' ? '1 month' : 'For life') + '</span> · <span>' + day(o.paidAt) + '</span><br><span>' +
         esc(o.method) + '</span>' + (o.ref ? ' · ' + own(o.ref) : '') + '</span></span>' +
         '<span style="text-align:right"><strong>' + rupees(o.amount) + '</strong><br>' + (o.status === 'refunded' ? U.badge('Refunded', 'exited')
           : inShop ? '<button class="btn ghost sm" data-refund="' + esc(o.id) + '">Mark refunded</button>' : U.badge('Paid', 'active')) + '</span></div>';
@@ -315,17 +315,28 @@ window.Admin = (function () {
       '<p class="hint">Open an employer to add a payment. Payments made on the website are added by themselves.</p>';
   }
   function num(id, v, label) { return '<input id="' + id + '" type="number" inputmode="numeric" min="1" step="1" value="' + v + '" aria-label="' + esc(I18N.t(label)) + '" />'; }
-  function prices() {
-    var p = data.prices;
-    return '<form class="card" id="adPrices" novalidate><div class="price-grid"><span></span><span class="small muted">₹ a month</span><span class="small muted">₹ a year</span>' +
-      offered().map(function (t) {
-        return '<strong>' + Biz.planName(t) + '</strong>' + num('adM-' + t, p[t].m, 'Price a month') + num('adY-' + t, p[t].y, 'Price a year');
-      }).join('') + '</div>' +
+  // Each size with its price and what it has, and the admin's variations of it: the same size, with another name, price and features
+  var draft = null; // the variations on the screen: [{ v, tier, name, m, y, has }]
+  function prices(keep) {
+    var p = data.prices, all = Rules.packages(p);
+    if (!draft || !keep) draft = all.filter(function (x) { return x.v; });
+    var tick = function (x, id) {
+      return Rules.FEATURES.map(function (f) { return '<label class="check-row"><input type="checkbox" class="cb" data-has="' + id + '" value="' + f + '"' + (x.has.indexOf(f) >= 0 ? ' checked' : '') + ' /><span>' + Owner.PLUS[f] + '</span></label>'; }).join('');
+    };
+    var cost = function (x, id) { return '<div class="grid2">' + U.field('₹ a month', num('adM-' + id, x.m, 'Price a month')) + U.field('₹ a year', num('adY-' + id, x.y, 'Price a year')) + '</div>'; };
+    return '<form id="adPrices" novalidate><p class="hint">Tick what each plan has. To sell the same size in another way, add a variation of it with its own name, price and features.</p>' + offered().map(function (t) {
+      var x = all.filter(function (q) { return q.tier === t && !q.v; })[0];
+      return '<section class="card" data-size="' + t + '"><h2>' + Biz.planName(t) + '</h2>' + cost(x, t) + tick(x, t) +
+        draft.filter(function (q) { return q.tier === t; }).map(function (q) {
+          return '<fieldset class="variant" data-variant="' + q.v + '"><legend>Variation</legend>' + U.field('Name', '<input id="adN-' + q.v + '" maxlength="40" value="' + esc(q.name) + '" placeholder="e.g. With analytics" />') + cost(q, q.v) + tick(q, q.v) +
+            '<button type="button" class="btn ghost sm" data-drop="' + q.v + '">Remove this variation</button></fieldset>';
+        }).join('') + (draft.length < 15 ? '<button type="button" class="btn text" data-more="' + t + '">' + U.icon('plus') + 'Add a variation</button>' : '') + '</section>';
+    }).join('') + '<div class="card">' +
       U.field('HR and tax add-on: ₹ a month for each employee', num('adExtra', p.extra, 'HR and tax add-on: ₹ a month for each employee')) +
       '<label class="check-row"><input type="checkbox" class="cb" id="adGst"' + (p.gst ? ' checked' : '') + ' /><span>Show “+ 18% GST” with every price</span></label>' +
       '<p class="hint">Turn this on only once you have a GST number.</p>' +
-      '<div class="err" id="adErr" role="alert"></div><button class="btn" id="adSave">Save prices</button>' +
-      '<p class="hint">Owners see new prices the next time they open Plans. People who already pay keep their old price until they change their plan.</p></form>';
+      '<div class="err" id="adErr" role="alert"></div><button class="btn" id="adSave">Save plans</button>' +
+      '<p class="hint">Owners see the change the next time they open Plans. People who already have a plan keep its price and features until they change it.</p></div></form>';
   }
   // A whole number in a field, or null (and the field is marked)
   function whole(id, max) {
@@ -334,18 +345,39 @@ window.Admin = (function () {
     return ok ? +v : null;
   }
   function wirePrices() {
+    var has = function (id) { return $all('[data-has="' + id + '"]').filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); };
+    // What is typed stays while a variation is added or removed
+    var again = function () {
+      var kept = {}; $all('#adPrices input').forEach(function (x) { kept[x.id || x.getAttribute('data-has') + x.value] = x.type === 'checkbox' ? x.checked : x.value; });
+      $('#adPrices').outerHTML = prices(true); wirePrices();
+      $all('#adPrices input').forEach(function (x) { var k = x.id || x.getAttribute('data-has') + x.value; if (k in kept) { if (x.type === 'checkbox') x.checked = kept[k]; else x.value = kept[k]; } });
+    };
+    $all('[data-more]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var t = b.getAttribute('data-more'), v = 'v' + Date.now().toString(36);
+        draft.push({ v: v, tier: t, name: '', m: +$('#adM-' + t).value || Rules.PRICES[t].m, y: +$('#adY-' + t).value || Rules.PRICES[t].y, has: has(t) });
+        again(); $('#adN-' + v).focus();
+      });
+    });
+    $all('[data-drop]').forEach(function (b) { b.addEventListener('click', function () { draft = draft.filter(function (x) { return x.v !== b.getAttribute('data-drop'); }); again(); }); });
     $('#adPrices').addEventListener('submit', function (ev) {
       ev.preventDefault();
       // Same limits as validPrices in firestore.rules
-      var out = { gst: $('#adGst').checked };
-      offered().forEach(function (t) { out[t] = { m: whole('adM-' + t, 100000), y: whole('adY-' + t, 1000000) }; });
+      var out = { gst: $('#adGst').checked, has: {} }, names = {}, noName = null;
+      offered().forEach(function (t) { out[t] = { m: whole('adM-' + t, 100000), y: whole('adY-' + t, 1000000) }; out.has[t] = has(t); });
+      out.more = draft.map(function (x) {
+        var el = $('#adN-' + x.v), name = el.value.trim().replace(/\s+/g, ' '), key = x.tier + ' ' + name.toLowerCase();
+        if (!name || names[key]) { el.setAttribute('aria-invalid', 'true'); noName = noName || el; } else el.removeAttribute('aria-invalid');
+        names[key] = 1;
+        return { v: x.v, tier: x.tier, name: name, m: whole('adM-' + x.v, 100000), y: whole('adY-' + x.v, 1000000), has: has(x.v) };
+      });
       out.extra = whole('adExtra', 1000);
       var bad = $('#adPrices [aria-invalid]');
-      $('#adErr').textContent = bad ? I18N.t('Write every price in whole rupees, 1 or more.') : '';
-      if (bad) { bad.focus(); return; }
+      $('#adErr').textContent = !bad ? '' : I18N.t(noName ? 'Give each variation a name of its own.' : 'Write every price in whole rupees, 1 or more.');
+      if (bad) { (noName || bad).focus(); return; }
       U.busy($('#adSave'), true);
-      Biz.savePlanPrices(out).then(function () { data.prices = out; U.toast('Prices saved'); }, function (e) { if ($('#adErr')) $('#adErr').textContent = U.errText(e); })
-        .then(function () { if ($('#adSave')) U.busy($('#adSave'), false); });
+      Biz.savePlanPrices(out).then(function () { data.prices = out; draft = null; U.toast('Plans saved'); }, function (e) { if ($('#adErr')) $('#adErr').textContent = U.errText(e); })
+        .then(function () { if ($('#adSave')) { U.busy($('#adSave'), false); if (!draft) again(); } });
     });
   }
 
@@ -366,7 +398,13 @@ window.Admin = (function () {
     var text = function (v) { return v ? own(v) : ''; };
     var href = function (url, label) { return '<a class="link" target="_blank" rel="noopener" href="' + esc(url) + '">' + label + '</a>'; };
     var mine = data.orders.filter(function (o) { return o.bizId === b.id; });
-    var plans = function (list, sel) { return list.map(function (t) { return '<option value="' + t + '"' + (t === sel ? ' selected' : '') + '>' + Biz.planName(t) + '</option>'; }).join(''); };
+    // Every plan and its variations: 'team', or 'team/v1' for a variation
+    var packs = Rules.packages(data.prices), idOf = function (x) { return x.tier + (x.v ? '/' + x.v : ''); }, packAt = function (id) { return packs.filter(function (x) { return idOf(x) === id; })[0] || null; };
+    var plans = function (list, sel) {
+      return list.map(function (t) { return packAt(t) || { tier: t, v: '', name: '' }; }).map(function (x) { return '<option value="' + idOf(x) + '"' + (idOf(x) === sel ? ' selected' : '') + '>' + esc(Biz.packName(x.tier, x.name)) + '</option>'; }).join('');
+    };
+    var ids = packs.map(idOf), cur = s.tier + ((b.plan || {}).v ? '/' + b.plan.v : ''); if (cur.indexOf('/') > 0 && ids.indexOf(cur) < 0) cur = s.tier;
+    var feats = function (x) { return x ? Rules.FEATURES.map(function (f) { return '<span>' + (x.has.indexOf(f) >= 0 ? '✓' : '✗') + ' <span>' + Owner.PLUS[f] + '</span></span>'; }).join('<br>') : ''; };
     var pick = offered().indexOf(s.tier) >= 0 && s.kind !== 'trial' ? s.tier : offered().filter(function (t) { return Rules.PLANS[t] >= (b.activeStaff || 0); })[0] || 'max';
     $('#adBody').innerHTML =
       '<div class="card"><div class="row between"><h2 translate="no" style="margin:0">' + esc(b.name) + '</h2>' + U.badge(k[0], k[1]) + '</div>' +
@@ -380,16 +418,16 @@ window.Admin = (function () {
       row('Joined StaffKart on', day(b.createdAt)) + row('Agreed to the Terms on', b.terms && day(b.terms.at)) +
       row('Wants the add-on', b.extraWish ? '<span>Yes</span>' : '') + '</div>' +
       '<h2 class="section">Store locations</h2><div id="adStores">' + U.skel('rows') + '</div>' +
-      '<h2 class="section">Subscription</h2><div class="card">' + row('Plan', '<span>' + Biz.planLabel(b) + '</span>') +
+      '<h2 class="section">Subscription</h2><div class="card">' + row('Plan', Biz.planText(b)) +
       row('Free trial started on', day(b.trialStartedAt)) + row(s.kind === 'ended' ? 'Ended on' : 'Ends on', day(s.ends)) +
-      '<div style="margin-top:14px">' + U.field('Give a plan for free', '<select id="adTier">' + plans(['free'].concat(offered(), 'pro'), s.kind === 'ended' ? pick : s.tier) + '</select>') +
+      '<div style="margin-top:14px">' + U.field('Give a plan for free', '<select id="adTier">' + plans(['free'].concat(ids, 'pro'), s.kind === 'ended' ? pick : cur) + '</select>') + '<p class="hint" id="adHas"></p>' +
       U.field('For how long', '<select id="adDays"><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option></select>') +
       U.field('Or through this date (optional)', '<input id="adUntil" type="date" min="' + Rules.localDateOf(Date.now(), 330) + '" />') +
       '<button class="btn secondary" id="adGive">Change plan</button></div></div>' +
       '<h2 class="section">Add a payment</h2><form class="card" id="adPay" novalidate>' +
-      U.field('Plan', '<select id="apTier">' + plans(offered(), pick) + '</select>') +
+      U.field('Plan', '<select id="apTier">' + plans(ids, s.kind === 'ended' || s.kind === 'trial' || !packAt(cur) ? pick : cur) + '</select>') + '<p class="hint" id="apHas"></p>' +
       U.field('Paid for', '<select id="apPeriod"><option value="month">1 month</option><option value="year">1 year</option></select>') +
-      U.field('Amount received (₹)', num('apAmount', data.prices[pick].m, 'Amount received (₹)')) +
+      U.field('Amount received (₹)', num('apAmount', (packAt(cur) && s.kind !== 'trial' && s.kind !== 'ended' ? packAt(cur) : packAt(pick)).m, 'Amount received (₹)')) +
       U.field('Paid by', '<select id="apMethod">' + METHODS.map(function (m) { return '<option value="' + m + '">' + m + '</option>'; }).join('') + '</select>') +
       U.field('Payment reference (optional)', '<input id="apRef" maxlength="80" />') +
       '<p class="hint" id="apUntil"></p><div class="err" id="apErr" role="alert"></div><button class="btn" id="apSave">Save payment</button></form>' +
@@ -402,8 +440,9 @@ window.Admin = (function () {
     }).catch(function (e) { if ($('#adStores')) $('#adStores').innerHTML = '<div class="empty small">' + esc(U.errText(e)) + '</div>'; });
 
     var until = function () { $('#apUntil').textContent = I18N.t('The plan will run until {d}.', { d: day(Biz.paidUntil(b, $('#apPeriod').value)) }); };
-    var price = function () { $('#apAmount').value = data.prices[$('#apTier').value][$('#apPeriod').value === 'year' ? 'y' : 'm']; until(); };
-    until();
+    var price = function () { $('#apAmount').value = packAt($('#apTier').value)[$('#apPeriod').value === 'year' ? 'y' : 'm']; until(); };
+    var show = function () { $('#adHas').innerHTML = feats(packAt($('#adTier').value)); $('#apHas').innerHTML = feats(packAt($('#apTier').value)); };
+    until(); show(); $('#adTier').addEventListener('change', show); $('#apTier').addEventListener('change', show);
     $('#apTier').addEventListener('change', price); $('#apPeriod').addEventListener('change', price);
     var again = function (msg) { return function () { U.toast(msg); onRoute('adminShop', renderShop)(); }; };
     $('#adPay').addEventListener('submit', function (ev) {
@@ -412,7 +451,7 @@ window.Admin = (function () {
       $('#apErr').textContent = amount ? '' : I18N.t('Write the amount in whole rupees, 1 or more.');
       if (!amount) { $('#apAmount').focus(); return; }
       U.busy($('#apSave'), true);
-      Biz.recordPayment(b, { tier: $('#apTier').value, period: $('#apPeriod').value, amount: amount, method: $('#apMethod').value, ref: $('#apRef').value.trim() })
+      Biz.recordPayment(b, { tier: packAt($('#apTier').value).tier, pack: packAt($('#apTier').value), period: $('#apPeriod').value, amount: amount, method: $('#apMethod').value, ref: $('#apRef').value.trim() })
         .then(again('Payment saved'), function (e) { if ($('#apErr')) { $('#apErr').textContent = U.errText(e); U.busy($('#apSave'), false); } });
     });
     $('#adGive').addEventListener('click', function () {
@@ -424,7 +463,7 @@ window.Admin = (function () {
         if (!ok) return;
         var days = +$('#adDays').value, until = $('#adUntil').value, lock = function (on) { $all('#adTier, #adDays, #adUntil, #adGive').forEach(function (x) { x.disabled = on; }); };
         lock(true); // until the screen is drawn again: a choice made before that would be lost
-        return Biz.adminSetPlan(b.id, tier, days, until).then(again('Plan updated'), function (e) { lock(false); throw e; });
+        return Biz.adminSetPlan(b.id, tier.split('/')[0], days, until, packAt(tier)).then(again('Plan updated'), function (e) { lock(false); throw e; });
       }).catch(function (e) { U.toast(U.errText(e)); });
     });
     $all('[data-refund]').forEach(function (x) {

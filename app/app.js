@@ -367,7 +367,7 @@
   var appbar = U.appbar;
   // Where "back" goes from each screen
   var PARENT = {
-    emp: 'staff', staff: 'list', settings: 'list', rules: 'settings', payroll: 'list', slip: 'payroll', leaveInbox: 'list', today: 'list', asks: 'list',
+    emp: 'staff', staff: 'list', settings: 'list', rules: 'settings', payroll: 'list', slip: 'payroll', leaveInbox: 'list', notices: 'list', staffNotices: 'staffHome', today: 'list', asks: 'list',
     shop: 'settings', stores: 'settings', plan: 'settings', admin: 'me', adminShop: 'admin', adminStaff: 'admin', ownerSetup: 'choose',
     staffLeaves: 'staffHome', staffAttendance: 'staffHome', staffPayslips: 'staffHome', staffSettings: 'staffHome',
     staffDetails: 'staffSettings', staffProfile: 'invites', ruleBook: 'invites', invites: 'staffSettings', me: 'list', account: 'me',
@@ -486,8 +486,7 @@
     var act = b.getAttribute('data-act');
     if (act === 'me') return go(role() === 'staff' ? 'staffSettings' : 'me');
     if (act === 'menu') { ev.stopPropagation(); return openMenu(); } // not also the tap outside that closes it
-    if (state.route !== 'list') go('list');
-    var box = $('#hWaiting'); if (box) box.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    go(role() === 'staff' ? 'staffNotices' : 'notices');
   });
 
   // ================= SIDE MENU: everything that is not needed every day, for each side of the app =================
@@ -518,7 +517,7 @@
         (role() === 'staff' ? go1('staffHome', 'clock', 'My work', 'Attendance, leave and pay') : go1(Biz.ctx().profile ? 'invites' : 'choose', 'store', 'Join or register a shop'))
       : kind === 'staff' ? head((Biz.cache.biz || {}).name || (Biz.cache.myStaff || {}).bizName || 'StaffKart', (Biz.cache.myStaff || {}).name || me) + tabs +
         go1('staffSettings', 'user', 'Profile', 'Photo, resign, account and privacy') + go1('staffProfile', 'idCard', 'My details') + (Device.canPunch() ? row('id="drRemind"', 'bell', 'Set a reminder', 'To check in and check out') : '') + row('id="drRules"', 'book', 'Rule book') + '<div id="drJobs"></div>'
-      : kind === 'owner' ? ownerMenu(head, go1, tabs) : head(me, Firebase.email())) +
+      : kind === 'owner' ? ownerMenu(head, go1, tabs, row) : head(me, Firebase.email())) +
       row('id="drLang"', 'note', 'Language', I18N.isHi() ? 'हिंदी' : 'English') + row('id="drHelp"', 'help', 'Help') +
       '<div id="drAdmin"></div>' + (kind === 'admin' && !ADMIN_SITE ? row('id="drLeave"', 'exit', 'Leave the admin panel') : row('id="drOut"', 'logout', 'Sign out'));
     if (atSide && drawer._side === html) return;
@@ -542,6 +541,7 @@
     $all('[data-ad]', drawer).forEach(function (b) { b.addEventListener('click', function () { closeMenu(); Admin.show(b.getAttribute('data-ad')); }); });
     on('#drPlus', function () { plusSheet(); });
     on('#drLang', function () { closeMenu(); langModal(); });
+    on('#drMine', function () { closeMenu(); Owner.myLeaveModal(); });
     on('#drHelp', function () { openLegal('grievance'); });
     on('#drRemind', function () { closeMenu(); Staff.remindModal(); });
     on('#drRules', function () { closeMenu(); Staff.rulesModal(); });
@@ -554,13 +554,14 @@
       $('#drGoAdmin').addEventListener('click', Admin.open);
     }).catch(function () { /* offline: it is on the Profile screen too */ });
   }
-  function ownerMenu(head, go1, tabs) {
+  function ownerMenu(head, go1, tabs, row) {
     var biz = Biz.cache.biz || {}, sub = Biz.subscription(biz), left = sub.ends && (sub.kind !== 'trial' || Billing.open()) ? Math.max(0, Math.ceil((sub.ends - Date.now()) / Biz.DAY)) : null;
     return head(biz.name || Biz.savedBizName() || 'StaffKart', biz.ownerName || Firebase.displayName()) +
       (!Billing.shown() ? '' : '<button class="dr-plan" data-go="plan"' + (state.route === 'plan' ? ' aria-current="page"' : '') + '><strong>' + esc(Biz.planLabel(biz)) + '</strong><span>' +
       (Biz.locked() ? 'Ended. See plans' : left === null ? 'See plans' : left === 1 ? '1 day left' : left + ' days left') + '</span>' +
       (sub.kind === 'trial' && left !== null ? '<progress max="30" value="' + Math.min(30, left) + '" aria-hidden="true"></progress>' : '') + '</button>') + tabs +
       go1('leaveInbox', 'leave', 'Leave requests', '', U.count(Biz.visiblePending().length)) + '<div id="drJobs"></div>' +
+      row('id="drMine"', 'calOff', 'My leave', 'Days you will be away') +
       go1('shop', 'clock', 'Shop timings and rules', 'Hours, closed days, leave, advances') +
       go1('stores', 'pin', 'Store locations and Wi-Fi') +
       go1('rules', 'book', 'Rule book', 'How salary is calculated') +
@@ -745,13 +746,14 @@
       return '<button class="pay-main" data-emp="' + esc(e.id) + '" data-name="' + esc(e.name.toLowerCase()) + '">' + U.avatar(e.name, Biz.face(e.id)) +
         '<span class="pay-in"><b translate="no">' + esc(e.name) + '</b><span class="small muted one-line">' + sub + '</span></span>' + badge + U.chev() + '</button>';
     }).join('');
-    app.innerHTML = appbar('Staff') + '<div class="screen">' +
+    app.innerHTML = appbar('Staff') + '<div class="screen">' + (all.length ? Insights.teamCard() : '') +
       (all.length > 5 ? '<label class="find">' + U.SEARCH + '<input id="stFind" type="search" placeholder="Search by name" aria-label="Search by name" value="' + esc(state.staffFind || '') + '" /></label>' : '') +
       (all.length ? U.chips([['active', 'Working', groups.active.length], ['upcoming', 'Upcoming', groups.upcoming.length], ['exited', 'Exited', groups.exited.length]], tab) : '') +
       (!all.length ? U.empty('users', 'No staff yet', 'Tap “Add staff” to add your first employee.')
         : rows ? '<div class="card pay-list" id="stList" style="padding:4px 16px">' + rows + '</div><p class="small muted" id="stNone" hidden>No one with that name here.</p>' : '<p class="small muted">' + EMPTY[tab] + '</p>') +
       '<button class="btn secondary" data-act="add">' + U.icon('userPlus') + 'Add staff</button></div>';
     $('[data-act="add"]').addEventListener('click', addStaff);
+    Insights.wireTeam();
     U.onChip(app, function (k) { state.staffTab = k; renderStaffList(); });
     $all('[data-emp]').forEach(function (el) { el.addEventListener('click', function () { go('emp', { empId: el.getAttribute('data-emp'), tab: 'attendance' }); }); });
     var find = $('#stFind'); if (find) { find.addEventListener('input', filter); filter(); }
@@ -919,7 +921,7 @@
   // ================= EMPLOYEE DETAIL =================
   // Three parts, each with its own pages. Variable shows only for those who have variable pay.
   var PARTS = {
-    days: [['attendance', 'Calendar'], ['leaves', 'Leaves']],
+    days: [['attendance', 'Calendar'], ['leaves', 'Leaves'], ['insights', 'Analytics']],
     money: [['pay', 'Summary'], ['calculate', 'Salary'], ['variable', 'Variable'], ['advances', 'Advances'], ['history', 'Payslips']],
     about: [['overview', 'Details'], ['notes', 'Notes'], ['exit', 'Exit']]
   };
@@ -973,6 +975,7 @@
     if (state.tab === 'overview') return renderOverview(e, body);
     if (state.tab === 'pay') return renderPay(e, body);
     if (state.tab === 'attendance') return Owner.attendanceTab(e, body);
+    if (state.tab === 'insights') return Insights.personTab(e, body);
     if (state.tab === 'leaves') return renderLeaves(e, body);
     if (state.tab === 'calculate') return renderCalc(e, body);
     if (state.tab === 'variable') return renderVariable(e, body);
@@ -1022,7 +1025,7 @@
       field('From date', '<input id="lvDate" type="date" value="' + todayISO() + '" />') +
       field('To date', '<input id="lvTo" type="date" value="' + todayISO() + '" />') +
       '</div>' +
-      field('Type', '<select id="lvType"><option value="informed">Informed (told in advance)</option><option value="uninformed">Uninformed (bina bataye)</option></select>') +
+      field('Type', '<select id="lvType" aria-describedby="lvBook"><option value="informed">Informed (told in advance)</option><option value="uninformed">Uninformed (bina bataye)</option></select>', '<span id="lvBook"></span>') +
       field('Duration', '<select id="lvDur"><option value="full">Full day</option><option value="half">Half day</option></select>') +
       field('Description (optional)', '<input id="lvDesc" placeholder="e.g. went to village / medical" />') +
       '<div class="hint">For several days off in a row, set a later <strong>To date</strong> — every day in the range is marked at once. Half-day applies to a single day only.</div>' +
@@ -1030,6 +1033,14 @@
       function () {
         // keep "To" >= "From": if From changes past To, bump To to match
         $('#lvDate').addEventListener('change', function () { if ($('#lvTo').value < this.value) $('#lvTo').value = this.value; });
+        // The rule book chooses informed or uninformed from the notice given, as for a request in the app; the owner can change it
+        var book = function () {
+          var from = $('#lvDate').value, to = $('#lvTo').value || from; if (!from) return;
+          var late = Rules.classifyLeave({ from: from, to: to, duration: from === to ? $('#lvDur').value : 'full', half: 'first' }, Date.now(), e, Biz.settings(), Biz.closureList()).anyLate;
+          $('#lvType').value = late ? 'uninformed' : 'informed';
+          $('#lvBook').textContent = late ? 'By your rule book: less than ' + Biz.settings().noticeHours + ' working hours before. Change it if they had told you.' : 'By your rule book: told in time.';
+        };
+        ['#lvDate', '#lvTo', '#lvDur'].forEach(function (s) { $(s).addEventListener('change', book); }); book();
         $('#lvCancel').addEventListener('click', closeModal);
         $('#lvSave').addEventListener('click', function () {
           var from = $('#lvDate').value, to = $('#lvTo').value || from;
@@ -1325,6 +1336,10 @@
       field('Uninformed leaves (full days)', '<input id="cUnF" type="number" min="0" step="1" value="' + (m.uninformedFull || 0) + '" />') +
       field('Uninformed (half days)', '<input id="cUnH" type="number" min="0" step="1" value="' + (m.uninformedHalf || 0) + '" />') +
       '</div>' +
+      '<div class="grid2" id="cAway"' + (m.awayFull || m.awayHalf || Object.keys(Biz.cache.ownerAway).length ? '' : ' hidden') + '>' +
+      field('Leave while you were away (full days)', '<input id="cAwF" type="number" min="0" step="1" value="' + (m.awayFull || 0) + '" />') +
+      field('While you were away (half days)', '<input id="cAwH" type="number" min="0" step="1" value="' + (m.awayHalf || 0) + '" />') +
+      '</div>' +
       '<label class="row" style="gap:8px"><input type="checkbox" id="cBonus" style="width:auto"' + (m.applyBonus === false ? '' : ' checked') + ' /> <span class="small">Apply unused-leave reward (uncheck for partial months)</span></label>' +
       '<label class="field" style="margin-top:10px"><span>Payment status</span><select id="cPaid">' +
       PAID_STATES.map(function (s) { return '<option' + (normPaid(m.paidStatus) === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
@@ -1435,6 +1450,8 @@
     function setCounts(c) {
       $('#cInfF').value = c.informedFull; $('#cInfH').value = c.informedHalf;
       $('#cUnF').value = c.uninformedFull; $('#cUnH').value = c.uninformedHalf;
+      $('#cAwF').value = c.awayFull || 0; $('#cAwH').value = c.awayHalf || 0;
+      if (c.awayFull || c.awayHalf) $('#cAway').hidden = false;
     }
     function autoFillLeaves(period) {
       var my = ++autoToken;
@@ -1460,6 +1477,7 @@
         setCounts(res.counts);
         var st = res.stats, bits = []; undecided = st.decide;
         bits.push(fmtN(res.informedDays) + ' informed, ' + fmtN(res.uninformedDays) + ' uninformed leave');
+        if (res.awayDays) bits.push(fmtN(res.awayDays) + ' leave while you were away');
         if (st.late) bits.push(st.late + ' late arrival' + (st.late === 1 ? '' : 's'));
         if (st.lateHalf) bits.push(st.lateHalf + ' half day' + (st.lateHalf === 1 ? '' : 's') + ' for coming late');
         if (st.earlyExit) bits.push(st.earlyExit + ' early exit' + (st.earlyExit === 1 ? '' : 's'));
@@ -1496,7 +1514,7 @@
         $('#cDupEdit').addEventListener('click', function () { state.editingMonthId = dup.id; openTab('calculate'); });
         $('#cDupDel').addEventListener('click', function () {
           if (confirm(I18N.t('Delete the saved salary for {m} and calculate again?', { m: monthLabel(salaryMonthForPayDate(pay)) }))) {
-            republishPayslips(e, Store.deleteMonth(e.id, dup.id)); Biz.removePayslip(e.id, dup.payDate); refreshDuplicate();
+            Store.deleteMonth(e.id, dup.id); Biz.removePayslip(e.id, dup.payDate); refreshDuplicate();
           }
         });
       } else {
@@ -1533,6 +1551,7 @@
         workedDays: num('#cWorked'),
         informedDays: infDays,
         uninformedDays: unDays,
+        awayDays: num('#cAwF') + num('#cAwH') * 0.5,
         applyBonus: $('#cBonus').checked,
         advanceBroughtForward: curBF(),
         advanceTakenThisMonth: 0,
@@ -1569,12 +1588,12 @@
       if ($('#cMonth')) $('#cMonth').value = salaryMonthForPayDate(this.value); // keep month in sync
       syncPeriodAndWorked(true); targetNote(); recalc();
     });
-    ['#cSalary', '#cWorked', '#cInfF', '#cInfH', '#cUnF', '#cUnH', '#cAdj'].forEach(function (s) {
+    ['#cSalary', '#cWorked', '#cInfF', '#cInfH', '#cUnF', '#cUnH', '#cAwF', '#cAwH', '#cAdj'].forEach(function (s) {
       $(s).addEventListener('input', recalc);
     });
     // Leave counts typed by the owner while app attendance is not counted: theirs to decide, so
     // Save no longer waits (and a late count does not overwrite them)
-    ['#cInfF', '#cInfH', '#cUnF', '#cUnH'].forEach(function (s) {
+    ['#cInfF', '#cInfH', '#cUnF', '#cUnH', '#cAwF', '#cAwH'].forEach(function (s) {
       $(s).addEventListener('input', function () {
         if (!counting && !unread) return;
         ++autoToken; clearTimeout(countTimer); counting = false; unread = false; updateSave();
@@ -1606,6 +1625,7 @@
         workedDays: num('#cWorked'),
         informedFull: num('#cInfF'), informedHalf: num('#cInfH'),
         uninformedFull: num('#cUnF'), uninformedHalf: num('#cUnH'),
+        awayFull: num('#cAwF'), awayHalf: num('#cAwH'), awayCut: res.awayCut,
         applyBonus: $('#cBonus').checked,
         advanceAdjust: res.advance.adjustedThisMonth,
         isExit: res.withheld || exitInPeriod(),
@@ -1623,13 +1643,12 @@
         if (!varLocked) { snap.targetPct = targetPct(); snap.variableEarned = targetEarned(); }
       }
       // A final settlement decides afresh which months' variable pay it releases
-      var touched = Store.unmarkVariablePaidIn(e.id, snapId);
+      Store.unmarkVariablePaidIn(e.id, snapId);
+      if (editing && editing.payDate !== pay) Biz.removePayslip(e.id, editing.payDate); // staff see it under its new date
       Store.saveMonth(e.id, snap);
       if (lastVarExit && lastVarExit.payout > 0) {
-        touched = touched.concat(Store.markVariablePaid(e.id, lastVarExit.monthIds.concat(lastVarExit.includesThisMonth ? [snapId] : []), snapId));
+        Store.markVariablePaid(e.id, lastVarExit.monthIds.concat(lastVarExit.includesThisMonth ? [snapId] : []), snapId);
       }
-      sharePayslip(e, snap);
-      republishPayslips(e, touched.filter(function (mm) { return mm.id !== snapId; }));
       // persist notice flag on employee if exit
       if ($('#cNotice')) { var emp = Store.getEmployee(e.id); emp.noticeProper = $('#cNotice').checked; Store.save(); }
       toast(editing ? 'Month updated' : 'Saved to history');
@@ -1756,7 +1775,7 @@
     $all('[data-paid]').forEach(function (sel) {
       sel.addEventListener('change', function () {
         var mm = (e.months || []).filter(function (x) { return x.id === sel.getAttribute('data-paid'); })[0];
-        if (mm) { mm.paidStatus = sel.value; Store.saveMonth(e.id, mm); sharePayslip(e, mm); if (sel.value === 'Paid') Device.joy(); toast('Marked ' + sel.value); renderEmp(); }
+        if (mm) { mm.paidStatus = sel.value; Store.saveMonth(e.id, mm); if (sel.value === 'Paid') Device.joy(); toast('Marked ' + sel.value); renderEmp(); }
       });
     });
     $all('[data-slip]').forEach(function (b) {
@@ -1770,7 +1789,7 @@
         ev.stopPropagation();
         if (confirm(I18N.t('Delete this saved month?'))) {
           var gone = (e.months || []).filter(function (x) { return x.id === b.getAttribute('data-del'); })[0];
-          republishPayslips(e, Store.deleteMonth(e.id, b.getAttribute('data-del')));
+          Store.deleteMonth(e.id, b.getAttribute('data-del'));
           if (gone) Biz.removePayslip(e.id, gone.payDate);
           renderEmp();
         }
@@ -1833,7 +1852,7 @@
         U.confirmBox('Mark ' + money(cyc.outstanding) + ' as paid?', 'Variable pay for ' + monthLabel(cyc.start) + ' to ' + monthLabel(cyc.end) +
           ' is recorded as handed over, and shows as paid on the payslips.', 'Mark paid').then(function (ok) {
           if (!ok) return;
-          republishPayslips(e, Store.markVariablePaid(e.id, cyc.months.filter(function (r) { return !r.paidOut; }).map(function (r) { return r.monthId; })));
+          Store.markVariablePaid(e.id, cyc.months.filter(function (r) { return !r.paidOut; }).map(function (r) { return r.monthId; }));
           Device.joy(); toast('Variable pay marked as paid'); renderEmp();
         });
       });
@@ -1843,7 +1862,7 @@
         var cyc = cycleOf(b, 'data-undovar'); if (!cyc) return;
         U.confirmBox('Undo “paid”?', 'Variable pay for ' + monthLabel(cyc.start) + ' to ' + monthLabel(cyc.end) + ' goes back to unpaid.', 'Undo').then(function (ok) {
           if (!ok) return;
-          republishPayslips(e, Store.unmarkVariablePaid(e.id, cyc.months.map(function (r) { return r.monthId; })));
+          Store.unmarkVariablePaid(e.id, cyc.months.map(function (r) { return r.monthId; }));
           toast('Marked unpaid'); renderEmp();
         });
       });
@@ -2285,7 +2304,7 @@
     o = o || {};
     var hi = (o.lang || I18N.current()) === 'hi', L = function (en, h) { return hi ? h : en; };
     var d = 400; // ₹12,000/month example → ₹400/day
-    var free = p.freeOffs, nl = p.noLeaveMultiplier, ur = p.unusedRate, ui = p.uninformedRate;
+    var free = p.freeOffs, nl = p.noLeaveMultiplier, ur = p.unusedRate, ui = p.uninformedRate, aw = p.ownerAwayRate == null ? 1.5 : p.ownerAwayRate;
     var cs = p.offsCutStart, ga = p.offsGoneAt, ol = p.overLimitRate == null ? 1 : p.overLimitRate;
     var cut = function (n) { return Math.round(Salary.offsBreakdown(n, free, cs, ga).unpaid * ol * 100) / 100; };
     var took = Math.min(2, free);
@@ -2295,9 +2314,9 @@
     // The late rule that is on or comes next, if any
     var late = (st.lateRule || []).slice(-1)[0], from = late && late.from > Biz.today() ? L(U.fmtDate(late.from), I18N.tr(U.fmtDate(late.from)) || U.fmtDate(late.from)) : '';
     var lateEn = !late || !late.n ? 'Late arrival is shown to the owner and does not cut pay by itself.' : (from ? 'From ' + from + ', coming' : 'Coming') + ' more than ' + late.grace + ' minutes after your shift starts is a late day, and ' +
-      (late.n === 1 ? 'each late day counts as one half-day leave (informed).' : 'every ' + late.n + ' late days in a calendar month count as one half-day leave (informed). The count then starts again, and every month starts at zero.');
+      (late.n === 1 ? 'each late day counts as one half-day leave (informed).' : 'every ' + late.n + ' late days in a calendar month count as one half-day leave (informed). The first of those days becomes the half day, or the next one if that day’s salary is already saved. The count then starts again, and every month starts at zero.');
     var lateHi = !late || !late.n ? 'देर से आना मालिक को दिखता है, पर इससे अपने-आप वेतन नहीं कटता।' : (from ? from + ' से, ' : '') + 'शिफ़्ट शुरू होने के ' + late.grace + ' मिनट से ज़्यादा बाद आना देर का दिन है, और ' +
-      (late.n === 1 ? 'हर देर का दिन आधे दिन की छुट्टी (बताकर) गिना जाता है।' : 'एक महीने में हर ' + late.n + ' देर के दिनों पर आधे दिन की छुट्टी (बताकर) गिनी जाती है। फिर गिनती दोबारा शुरू होती है, और हर महीना शून्य से शुरू होता है।');
+      (late.n === 1 ? 'हर देर का दिन आधे दिन की छुट्टी (बताकर) गिना जाता है।' : 'एक महीने में हर ' + late.n + ' देर के दिनों पर आधे दिन की छुट्टी (बताकर) गिनी जाती है। उनमें से पहला दिन आधा दिन बनता है, या अगर उस दिन की सैलरी सेव हो चुकी है तो अगला। फिर गिनती दोबारा शुरू होती है, और हर महीना शून्य से शुरू होता है।');
     var ex = [free + 1, cs, cs + 1, ga].filter(function (n, i, a) { return n > free && a.indexOf(n) === i; })
       .map(function (n) { return L(n + ' leaves → ' + cut(n) + ' day' + (cut(n) === 1 ? '' : 's') + ' cut', n + ' छुट्टियाँ → ' + cut(n) + ' दिन की कटौती'); }).join(' · ');
     return [
@@ -2345,9 +2364,13 @@
         body: L('Advances can be taken multiple times and add up, in cash or as a product from the shop at its value. They can be partially adjusted against a month’s salary, and the remainder carries forward automatically. In the app, staff can ask for up to ' + share + '% of their monthly salary, less what they still owe.' +
             (st.advanceAfterDays ? ' No advance in the first ' + st.advanceAfterDays + ' days of work.' : '') + (st.advanceFromDay > 1 ? ' No advance before day ' + st.advanceFromDay + ' of the month.' : ''),
           'एडवांस कई बार लिया जा सकता है और जुड़ता जाता है, नकद या दुकान का कोई सामान उसकी कीमत पर। इसे किसी महीने के वेतन से थोड़ा-थोड़ा काटा जा सकता है, बाकी अपने-आप आगे चला जाता है। ऐप में कर्मचारी अपने मासिक वेतन के ' + share + '% तक एडवांस माँग सकते हैं, पहले का बकाया घटाकर।' +
-            (st.advanceAfterDays ? ' काम के पहले ' + st.advanceAfterDays + ' दिनों में एडवांस नहीं मिलेगा।' : '') + (st.advanceFromDay > 1 ? ' महीने की ' + st.advanceFromDay + ' तारीख से पहले एडवांस नहीं मिलेगा।' : '')) }
+            (st.advanceAfterDays ? ' काम के पहले ' + st.advanceAfterDays + ' दिनों में एडवांस नहीं मिलेगा।' : '') + (st.advanceFromDay > 1 ? ' महीने की ' + st.advanceFromDay + ' तारीख से पहले एडवांस नहीं मिलेगा।' : '')) },
+      { n: '13', title: L('Leave when the owner is away', 'जब मालिक छुट्टी पर हों तब छुट्टी'),
+        body: L('The owner can mark days on which they are away and staff cannot take leave. The app tells you when you apply. If you still take leave on such a day, ' + aw + '× the per-day rate is cut for it, also when you have paid offs left. Nothing else is cut for that day.',
+          'मालिक ऐसे दिन तय कर सकते हैं जब वे खुद छुट्टी पर हों और कर्मचारी छुट्टी नहीं ले सकते। आवेदन करते समय ऐप आपको बताता है। अगर फिर भी उस दिन छुट्टी ली, तो एक दिन के वेतन का ' + aw + '× कटता है, चाहे सवेतन छुट्टियाँ बची हों। उस दिन के लिए और कुछ नहीं कटता।'),
+        ex: L('1 day → ' + aw + ' × ₹400 = −' + money(aw * d) + '.', '1 दिन → ' + aw + ' × ₹400 = −' + money(aw * d) + '।') }
     ].concat(variable ? [
-      { n: '13', title: L('Variable pay (for staff who have it)', 'वेरिएबल पे (जिन कर्मचारियों का है)'),
+      { n: '14', title: L('Variable pay (for staff who have it)', 'वेरिएबल पे (जिन कर्मचारियों का है)'),
         body: L('Part of the pay can be variable: earned against a monthly target and paid every 3, 6 or 12 months, as set for each person. Leave and attendance rules apply to the fixed salary only. Reaching 80% of the target earns 80% of that month’s variable. Nothing is payable before a full year of service, and leaving without proper notice and handover forfeits whatever is still unpaid.',
           'वेतन का कुछ हिस्सा वेरिएबल हो सकता है: यह महीने के टारगेट पर कमाया जाता है और हर व्यक्ति के लिए तय किए अनुसार हर 3, 6 या 12 महीने में मिलता है। छुट्टी और हाज़िरी के नियम सिर्फ़ फ़िक्स्ड वेतन पर लागू होते हैं। टारगेट का 80% पूरा करने पर उस महीने के वेरिएबल का 80% मिलता है। एक साल की नौकरी पूरी होने से पहले कुछ नहीं मिलता, और ठीक से नोटिस और हैंडओवर दिए बिना छोड़ने पर जो बाकी है वह नहीं मिलता।'),
         ex: L('₹2,000 variable, 80% of target → ₹1,600 set aside.', '₹2,000 वेरिएबल, टारगेट का 80% → ₹1,600 जमा।') }
@@ -2407,8 +2430,10 @@
       field('Paid offs start shrinking after (leaves)', '<input id="poCs" type="number" min="0" step="1" value="' + p.offsCutStart + '" />') +
       field('No paid offs left at (leaves)', '<input id="poGa" type="number" min="0" step="1" value="' + p.offsGoneAt + '" />') +
       field('Cut per uninformed leave (× the days taken)', '<input id="poUi" type="number" min="0" step="0.5" value="' + p.uninformedRate + '" />') +
+      field('Cut per leave while the owner is away (× a day)', '<input id="poAw" type="number" min="0" step="0.5" value="' + p.ownerAwayRate + '" />',
+        'For staff who still take leave on days you marked as “no leave” in Shop settings → My leave. It is always cut, also when they have free offs left, and nothing else is cut for that day.') +
       field('Late days in a month that make a half-day leave', '<input id="poLate" type="number" inputmode="numeric" min="0" max="31" step="1" value="' + lateN + '" />',
-        '0 = coming late does not cut pay. Late means more than ' + Biz.settings().lateGraceMin + ' minutes after the shift starts (Shop settings → Late after). A change counts from ' + U.fmtDate(startsOn) + '. A day you set to Present yourself is not counted.') +
+        '0 = coming late does not cut pay. Late means more than ' + Biz.settings().lateGraceMin + ' minutes after the shift starts (Shop settings → Late after). The first of those days becomes the half day. A change counts from ' + U.fmtDate(startsOn) + '. A day you set to Present yourself is not counted.') +
       field('Advance limit (% of monthly salary)', '<input id="poAdv" type="number" inputmode="numeric" min="0" max="100" step="5" value="' + p.advancePct + '" />') +
       '<div class="hint" id="poPrev"></div>' +
       '<button class="btn ghost sm" id="poReset" style="width:auto;margin:4px 0 12px">Reset to defaults</button>' +
@@ -2425,7 +2450,7 @@
         prev();
         $('#poReset').addEventListener('click', function () {
           $('#poFree').value = D.freeOffs; $('#poWeek').value = D.weekCap; $('#poNl').value = D.noLeaveMultiplier; $('#poUr').value = D.unusedRate;
-          $('#poCs').value = D.offsCutStart; $('#poGa').value = D.offsGoneAt; $('#poUi').value = D.uninformedRate; $('#poOl').value = D.overLimitRate; $('#poLate').value = 0; $('#poAdv').value = D.advancePct; prev();
+          $('#poCs').value = D.offsCutStart; $('#poGa').value = D.offsGoneAt; $('#poUi').value = D.uninformedRate; $('#poAw').value = D.ownerAwayRate; $('#poOl').value = D.overLimitRate; $('#poLate').value = 0; $('#poAdv').value = D.advancePct; prev();
         });
         $('#poCancel').addEventListener('click', closeModal);
         $('#poSave').addEventListener('click', function () {
@@ -2435,7 +2460,7 @@
           U.busy(btn, true);
           // with no internet it is on its way: no need to wait here
           Promise.race([saved, new Promise(function (r) { setTimeout(r, 2500); })]).then(function () {
-            Store.setPolicy({ freeOffs: v('#poFree'), weekCap: Math.min(7, Math.round(v('#poWeek'))), noLeaveMultiplier: v('#poNl'), unusedRate: v('#poUr'), overLimitRate: v('#poOl'), offsCutStart: v('#poCs'), offsGoneAt: v('#poGa'), uninformedRate: v('#poUi'), advancePct: Math.min(100, v('#poAdv')) });
+            Store.setPolicy({ freeOffs: v('#poFree'), weekCap: Math.min(7, Math.round(v('#poWeek'))), noLeaveMultiplier: v('#poNl'), unusedRate: v('#poUr'), overLimitRate: v('#poOl'), offsCutStart: v('#poCs'), offsGoneAt: v('#poGa'), uninformedRate: v('#poUi'), ownerAwayRate: v('#poAw'), advancePct: Math.min(100, v('#poAdv')) });
             Biz.publishRulebook(); // staff see the new numbers in the rule book
             closeModal(); toast('Rules updated'); if (after) after();
           }).catch(function (e) { U.busy(btn, false); $('#poErr').textContent = U.errText(e); });
@@ -2541,23 +2566,13 @@
 
   // Staff see their own payslips in the app unless the owner turns it off in Settings
   function sharingPayslips() { var m = Store.db().meta || {}; return m.sharePayslips !== false; }
-  function sharePayslip(e, m) {
-    if (!sharingPayslips() || role() !== 'owner') return;
-    var emp = Store.getEmployee(e.id) || e;
-    var mm = (emp.months || []).filter(function (x) { return x.payDate === m.payDate; })[0] || m;
-    Biz.publishPayslip(emp, mm).catch(function (err) { console.warn('payslip', err && err.message); });
-  }
-  // Settings: share every saved payslip of everyone now / stop sharing (removes them)
-  // Payslips whose variable pay changed from paid to unpaid (or back) after they were shared
-  function republishPayslips(e, months) { (months || []).forEach(function (mm) { sharePayslip(e, mm); }); }
+  // Settings: share every saved payslip of everyone now / stop sharing (removes them). Directory keeps them in step from then on
   function shareAllPayslips(on) {
+    Biz.slipsForget(); // what the cloud has is read again
+    if (on) return Directory.syncAll().catch(function () { return false; });
     var jobs = [];
-    Store.listEmployees().forEach(function (emp) {
-      (emp.months || []).forEach(function (mm) {
-        jobs.push(on ? Biz.publishPayslip(emp, mm) : Biz.removePayslip(emp.id, mm.payDate));
-      });
-    });
-    return Promise.all(jobs.map(function (j) { return j.catch(function () { return false; }); }));
+    Store.listEmployees().forEach(function (emp) { (emp.months || []).forEach(function (mm) { jobs.push(Biz.removePayslip(emp.id, mm.payDate)); }); });
+    return Promise.all(jobs);
   }
 
   // Full payslip PDF for a saved month (uses "Rs" — the built-in PDF font lacks the ₹ glyph).
@@ -2604,6 +2619,7 @@
       doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(11, 23, 54);
       doc.text('Informed:  ' + (m.informedFull || 0) + ' full, ' + (m.informedHalf || 0) + ' half', M + 4, y);
       doc.text('Uninformed:  ' + (m.uninformedFull || 0) + ' full, ' + (m.uninformedHalf || 0) + ' half', colR, y); y += 24;
+      if (m.awayFull || m.awayHalf) { doc.text('While the owner was away:  ' + (m.awayFull || 0) + ' full, ' + (m.awayHalf || 0) + ' half', M + 4, y - 6); y += 12; }
 
       section('Earnings');
       line('Base pay (' + daysOf(m) + ' days)', base);
@@ -2615,8 +2631,9 @@
       section('Deductions');
       if (m.informedExtraCut > 0) line('Extra offs cut', m.informedExtraCut, true);
       if (m.uninformedPenalty > 0) line('Uninformed leave penalty', m.uninformedPenalty, true);
+      if (m.awayCut > 0) line('Leave while the owner was away', m.awayCut, true);
       if (m.advanceAdjust > 0) line('Advance adjusted', m.advanceAdjust, true);
-      if (!(m.informedExtraCut > 0) && !(m.uninformedPenalty > 0) && !(m.advanceAdjust > 0)) { doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(91, 102, 130); doc.text('None', M + 4, y); y += 18; }
+      if (!(m.awayCut > 0) && !(m.informedExtraCut > 0) && !(m.uninformedPenalty > 0) && !(m.advanceAdjust > 0)) { doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(91, 102, 130); doc.text('None', M + 4, y); y += 18; }
       doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(11, 23, 54);
       doc.text('Total deductions', M + 4, y); doc.text(rs(m.totalDeductions), W - M, y, { align: 'right' }); y += 24;
 
@@ -2775,6 +2792,7 @@
       monthlySalary: salary, workedDays: wd.workedDays,
       informedDays: lc.informedFull + lc.informedHalf * 0.5,
       uninformedDays: lc.uninformedFull + lc.uninformedHalf * 0.5,
+      awayDays: (lc.awayFull || 0) + (lc.awayHalf || 0) * 0.5,
       applyBonus: !wd.partial,
       advanceBroughtForward: Store.advanceOutstanding(emp), advanceAdjustThisMonth: 0,
       policy: Store.getPolicy()
@@ -2790,6 +2808,7 @@
       monthlySalary: r.salary, workedDays: r.wd.workedDays,
       informedFull: r.lc.informedFull, informedHalf: r.lc.informedHalf,
       uninformedFull: r.lc.uninformedFull, uninformedHalf: r.lc.uninformedHalf,
+      awayFull: r.lc.awayFull || 0, awayHalf: r.lc.awayHalf || 0, awayCut: res.awayCut,
       applyBonus: !r.wd.partial, advanceAdjust: 0,
       isExit: res.withheld, noticeProper: !!r.emp.noticeProper, paidStatus: 'Unpaid',
       netPay: res.netPay, netReleased: res.netReleased, grossEarned: res.grossEarned,
@@ -2801,8 +2820,6 @@
       snap.targetPct = pct; snap.variableEarned = Salary.variableEarned(r.varMonthly, pct);
     }
     Store.saveMonth(r.emp.id, snap);
-    var saved = (Store.getEmployee(r.emp.id).months || []).filter(function (m) { return m.payDate === r.payDate; })[0];
-    if (saved) sharePayslip(r.emp, saved);
   }
 
   // ================= SALARY: one month, everyone =================
@@ -2935,9 +2952,9 @@
     var tr = function (s) { return I18N.t(s); }, n = function (v) { return Salary.round2(+v || 0); };
     var COLS = [['Name', function (m, e) { return e.name; }], ['From', function (m) { return m.periodStart; }], ['To', function (m) { return m.periodEnd; }], ['Days worked', daysOf],
       ['Monthly salary', function (m) { return n(m.monthlySalary); }, 1],
-      ['Informed leave days', function (m) { return n(m.informedFull) + n(m.informedHalf) / 2; }], ['Uninformed leave days', function (m) { return n(m.uninformedFull) + n(m.uninformedHalf) / 2; }],
+      ['Informed leave days', function (m) { return n(m.informedFull) + n(m.informedHalf) / 2; }], ['Uninformed leave days', function (m) { return n(m.uninformedFull) + n(m.uninformedHalf) / 2; }], ['Leave days while the owner was away', function (m) { return n(m.awayFull) + n(m.awayHalf) / 2; }],
       ['Reward for unused leave', function (m) { return n(m.unusedBonus); }, 1], ['Variable pay released', function (m) { return n(m.variablePayout); }, 1], ['Gross earned', function (m) { return n(m.grossEarned); }, 1],
-      ['Extra offs cut', function (m) { return n(m.informedExtraCut); }, 1], ['Uninformed leave penalty', function (m) { return n(m.uninformedPenalty); }, 1], ['Advance adjusted', function (m) { return n(m.advanceAdjust); }, 1],
+      ['Extra offs cut', function (m) { return n(m.informedExtraCut); }, 1], ['Uninformed leave penalty', function (m) { return n(m.uninformedPenalty); }, 1], ['Cut for leave while the owner was away', function (m) { return n(m.awayCut); }, 1], ['Advance adjusted', function (m) { return n(m.advanceAdjust); }, 1],
       ['Total deductions', function (m) { return n(m.totalDeductions); }, 1], ['Net pay', function (m) { return n(netOf(m)); }, 1], ['Advance still to pay back', function (m) { return n(m.carryForward); }, 1],
       ['Payment status', function (m) { return tr(m.withheld ? 'Withheld' : normPaid(m.paidStatus)); }], ['Pay date', function (m) { return m.payDate; }]];
     var rows = registerOf(ym).map(function (x) { return COLS.map(function (c) { return c[1](x.m, x.e); }); });
@@ -2947,7 +2964,7 @@
       shareFile({ path: filename, data: text, encoding: 'utf8' }, { title: filename }, 'Could not open the file');
     } else { downloadText(text, filename, 'text/csv'); toast('Salary register downloaded'); }
   }
-  function cutOf(r) { var x = r.existing || r.res || {}; return (x.informedExtraCut || 0) + (x.uninformedPenalty || 0); }
+  function cutOf(r) { var x = r.existing || r.res || {}; return (x.informedExtraCut || 0) + (x.uninformedPenalty || 0) + (x.awayCut || 0); }
   function advOf(r) { return (r.existing && r.existing.advanceAdjust) || 0; }
   var PAY_AT = { paid: ['Paid', 'green'], due: ['To pay', 'amber'], held: ['Withheld', 'red'], 'new': ['Not saved yet', 'muted'], 'final': ['Final settlement', 'amber'], unread: ['Not counted yet', 'amber'], skip: ['Not employed this month', 'muted'] };
   // Days someone never checked out: the owner is reminded before a salary is saved
@@ -2965,7 +2982,7 @@
     if (r.at === 'final') more = '<div class="small muted">Last working day ' + esc(fmtDate(r.emp.lastWorkingDay)) + ' is in this period. Tap to work out the final salary: it checks notice, handover and dues.</div>';
     if (r.at === 'unread') more = '<div class="small amber">App attendance could not be read (no internet). Their salary is worked out once it can be.</div>';
     if (r.at === 'new') {
-      var lv = (r.lc.informedFull + r.lc.informedHalf * 0.5) + ' informed, ' + (r.lc.uninformedFull + r.lc.uninformedHalf * 0.5) + ' uninformed';
+      var lv = (r.lc.informedFull + r.lc.informedHalf * 0.5) + ' informed, ' + (r.lc.uninformedFull + r.lc.uninformedHalf * 0.5) + ' uninformed' + (r.lc.awayFull || r.lc.awayHalf ? ', ' + ((r.lc.awayFull || 0) + (r.lc.awayHalf || 0) * 0.5) + ' while you were away' : '');
       more = '<div class="small muted">Leave: ' + esc(lv) + (r.source === 'app' ? ' (from app attendance)' : ' (Leaves log)') + '</div>' +
         (r.flags && r.flags.waiting ? '<div class="small red">Check-in photos waiting for your answer: they may count as absent.</div>' : '') +
         (r.flags && r.flags.decide ? '<div class="small red">' + noOutText(r.flags.decide) + '</div>' : '') +
@@ -2981,7 +2998,7 @@
     list.forEach(function (x, i) {
       var e = Store.getEmployee(x.emp.id), m = e && (e.months || []).filter(function (y) { return y.id === x.m.id; })[0];
       if (!m) return; // deleted since
-      m.paidStatus = was ? was[i] : 'Paid'; Store.saveMonth(e.id, m); sharePayslip(e, m);
+      m.paidStatus = was ? was[i] : 'Paid'; Store.saveMonth(e.id, m);
     });
   }
   function markPaid(list) {
@@ -3010,10 +3027,10 @@
     return '<div class="slot"></div><div class="feed' + (how === ' print' ? how : '') + '"><div class="slip">' +
       '<h2 translate="no">' + esc(name) + '</h2><div class="small muted" translate="no">' + esc(shop || '') + '</div>' +
       '<div class="small muted">Salary for ' + monthLabel(salaryMonthForPayDate(m.payDate)) + '</div>' + (m.periodStart ? '<div class="small muted">' + fmtDate(m.periodStart) + ' → ' + fmtDate(m.periodEnd) + '</div>' : '') +
-      '<div class="small muted">Leave: ' + off(m.informedFull, m.informedHalf) + ' informed, ' + off(m.uninformedFull, m.uninformedHalf) + ' uninformed</div><div style="height:14px"></div>' +
+      '<div class="small muted">Leave: ' + off(m.informedFull, m.informedHalf) + ' informed, ' + off(m.uninformedFull, m.uninformedHalf) + ' uninformed' + (m.awayFull || m.awayHalf ? ', ' + off(m.awayFull, m.awayHalf) + ' while the owner was away' : '') + '</div><div style="height:14px"></div>' +
       (m.grossEarned != null ? ln(d === 1 ? 'Base pay, 1 day' : 'Base pay, ' + d + ' days', (m.grossEarned || 0) - (m.unusedBonus || 0) - (m.variablePayout || 0)) : ln('Monthly salary', m.monthlySalary)) +
       ln('Reward for leave not used', m.unusedBonus) + ln('Variable pay released', m.variablePayout) +
-      ln('Extra offs cut', m.informedExtraCut, true) + ln('Uninformed leave penalty', m.uninformedPenalty, true) + ln('Advance taken back', m.advanceAdjust, true) +
+      ln('Extra offs cut', m.informedExtraCut, true) + ln('Uninformed leave penalty', m.uninformedPenalty, true) + ln('Leave while the owner was away', m.awayCut, true) + ln('Advance taken back', m.advanceAdjust, true) +
       '<div class="ln t"><b>' + now + '</b><span class="fig">' + money(netOf(m)) + '</span></div>' +
       (m.carryForward > 0 ? '<div class="small muted">Advance pending (carry-forward): ' + money(m.carryForward) + '</div>' : '') +
       (m.variablePay > 0 ? '<div class="small muted">Variable: ' + money(m.variableEarned != null ? m.variableEarned : Salary.variableEarned(m.variablePay, m.targetPct)) + ' earned at ' + (+m.targetPct || 0) + '% of target, ' + (m.variablePaidOut ? 'paid out' : 'set aside') + '</div>' : '') +
@@ -3038,24 +3055,25 @@
   // ================= ROUTER =================
   var OWNER_ROUTES = {
     list: function () { Owner.renderHome(); }, staff: renderStaffList, empForm: renderEmpForm, emp: renderEmp, settings: renderSettings, rules: renderRules, payroll: renderPayroll, slip: renderSlip,
-    leaveInbox: function () { Owner.renderInbox(); }, today: function () { Owner.renderToday(); }, asks: function () { Owner.renderAsks(); }, shop: function () { Owner.renderShop(); },
+    leaveInbox: function () { Owner.renderInbox(); }, notices: function () { Owner.renderNotices(); }, today: function () { Owner.renderToday(); }, asks: function () { Owner.renderAsks(); }, shop: function () { Owner.renderShop(); },
     stores: function () { Owner.renderStores(); }, plan: function () { if (Billing.shown()) return Owner.renderPlan(); state.route = 'list'; Owner.renderHome(); }
   };
   var STAFF_ROUTES = {
     staffHome: function () { Staff.renderHome(); }, staffLeaves: function () { Staff.renderMyLeaves(); },
     staffAttendance: function () { Staff.renderMyAttendance(); }, staffPayslips: function () { Staff.renderPayslips(); }, staffSettings: function () { Staff.renderSettings(); },
-    staffDetails: function () { Staff.renderDetails(); }
+    staffDetails: function () { Staff.renderDetails(); }, staffNotices: function () { Staff.renderNotices(); }
   };
   Object.assign(OWNER_ROUTES, Jobs.HIRE); // Jobs.SEEK is for anyone who is not an owner (renderRoute)
 
   function render() {
     if (state.route !== 'staffLeaves') Staff.leaveClosed();
     renderRoute(); syncNav(); bars();
+    Device.secure(state.route === 'staffPayslips' || state.route === 'slip'); // no screenshots of anyone's pay (Android app)
     legalGate();
   }
   // Owners agree to the current Terms; staff read the notice to staff. Both are asked over the
   // first main screen and come back on the next screen until answered.
-  var GATED = { list: 1, staff: 1, today: 1, asks: 1, leaveInbox: 1, payroll: 1, slip: 1, settings: 1, emp: 1, shop: 1, stores: 1, plan: 1,
+  var GATED = { list: 1, notices: 1, staffNotices: 1, staff: 1, today: 1, asks: 1, leaveInbox: 1, payroll: 1, slip: 1, settings: 1, emp: 1, shop: 1, stores: 1, plan: 1,
     staffHome: 1, staffLeaves: 1, staffAttendance: 1, staffPayslips: 1, staffSettings: 1, staffDetails: 1 };
   function legalGate() {
     if (!GATED[state.route] || !Biz.cache.biz || document.querySelector('.modal-back.sticky')) return;
@@ -3118,8 +3136,8 @@
 
   // Screens that only show live data are redrawn when it changes (never forms being filled in)
   var LIVE = {
-    owner: { list: /^(biz|jobs|stores|staff|pending|cancelled|today|upcoming|closures|corrections|requests|asks|day|faces)$/, staff: /^(staff|biz|faces)$/, leaveInbox: /^pending$/, asks: /^(asks|staff)$/, today: /^(today|upcoming|staff|pending|biz|closures|day|asks|requests|corrections|faces)$/, stores: /^stores$/, plan: /^biz$/, shop: /^(biz|stores|closures)$/ },
-    staff: { staffHome: /^(biz|stores|closures|myStaff|today|myLeaves|myRequests|day|faces)$/, staffLeaves: /^(biz|myStaff|closures|myLeaves)$/, staffPayslips: /^(biz|myStaff|myRequests|myCorrections)$/, staffDetails: /^myCorrections$/, staffSettings: /^(myStaff|myRequests)$/ }
+    owner: { notices: /^(staff|pending|cancelled|corrections|requests|asks|upcoming|ownerAway|faces)$/, list: /^(ownerAway|biz|jobs|stores|staff|pending|cancelled|today|upcoming|closures|corrections|requests|asks|day|faces)$/, staff: /^(staff|biz|faces)$/, leaveInbox: /^(pending|upcoming|ownerAway)$/, asks: /^(asks|staff)$/, today: /^(today|upcoming|staff|pending|biz|closures|day|asks|requests|corrections|faces)$/, stores: /^stores$/, plan: /^biz$/, shop: /^(biz|stores|closures|ownerAway)$/ },
+    staff: { staffNotices: /^(myStaff|myLeaves|myRequests|myCorrections|ownerAway|today)$/, staffHome: /^(biz|stores|closures|myStaff|today|myLeaves|myRequests|day|faces)$/, staffLeaves: /^(ownerAway|biz|myStaff|closures|myLeaves)$/, staffPayslips: /^(biz|myStaff|myRequests|myCorrections)$/, staffDetails: /^myCorrections$/, staffSettings: /^(myStaff|myRequests)$/ }
   };
   var redrawTimer = null;
   // A redraw while a finger is on a button replaces the button, and the tap is lost: live redraws wait until

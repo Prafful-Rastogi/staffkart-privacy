@@ -173,7 +173,7 @@ window.Owner = (function () {
       no = 'data-photo-no'; yes = 'data-photo-yes';
     } else if (w.kind === 'leave') {
       lines = [datesText(x), CATEGORY[x.category] || 'Leave'];
-      more = (x.reason ? '<div class="small quote">' + esc('“' + x.reason + '”') + '</div>' : '') + '<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">' + penaltyBadges(x, verdict(x)) + '</div>' + weekText(x);
+      more = (x.reason ? '<div class="small quote">' + esc('“' + x.reason + '”') + '</div>' : '') + countsBox(x) + weekText(x) + schedule(x);
       no = 'data-lv-reject'; yes = 'data-lv-approve';
     } else if (w.kind === 'correct' || w.kind === 'slip') {
       var direct = x.field === 'name' || x.field === 'phone';
@@ -193,6 +193,7 @@ window.Owner = (function () {
     }
     var name = (Biz.cache.staff[w.empId] || {}).name || x.staffName || 'Staff';
     var btns = '<button class="btn no" ' + no + '="' + id + '">Say no</button><button class="btn" ' + yes + '="' + id + '">' + label + '</button>';
+    if (w.kind === 'leave') btns = '<button class="btn no" ' + no + '="' + id + '">Say no</button><button class="btn ghost" data-lv-change="' + id + '">Change</button><button class="btn" ' + yes + '="' + id + '">Accept</button>';
     if (w.kind === 'noout') btns = NO_OUT(x.day).map(function (o, n, all) { return '<button class="btn' + (n < all.length - 1 ? ' ghost' : '') + '" data-noout="' + id + '" data-as="' + o[0] + '">' + o[1] + '</button>'; }).join('');
     if (w.kind === 'slip') btns = slipButtons(x, '');
     if (w.kind === 'cancelled') btns = '<button class="btn" data-lv-seen="' + id + '">OK</button>';
@@ -299,7 +300,7 @@ window.Owner = (function () {
       : '<div class="card">' + U.empty('users', 'No staff yet', 'Add your first employee: name, joining date and salary.') + A().ADD_BTN + '</div>';
     var wait = waiting(), photos = wait.filter(function (w) { return w.kind === 'photo'; }).length;
     if (staff.length) {
-      out += '<h2 class="sec" id="hWaiting"><span>' + (!wait.length ? 'Requests' : wait[0].kind === 'cancelled' ? 'For you to know' : 'Needs your answer') + '</span>' + (wait.length > 1 ? '<span class="n">' + wait.length + '</span>' : '') + '</h2>' +
+      out += '<h2 class="sec" id="hWaiting"><span>' + (!wait.length ? 'Requests' : wait[0].kind === 'cancelled' ? 'For you to know' : 'Needs your answer') + '</span>' + (wait.length > 1 ? '<button class="link" id="hNotices" data-go="notices">See all ' + wait.length + '</button>' : '') + '</h2>' +
         (wait.length ? '<div class="deck" style="--n:' + Math.min(2, wait.length - 1) + '">' + wait.slice(0, 3).map(waitCard).join('') + '</div>' +
           (photos > 1 ? '<button class="btn text" data-go="asks">Answer all ' + photos + ' photos together</button>' : '')
           : '<div class="card done"><span class="tick">' + U.icon('check') + '</span><div><strong>All answered</strong><div class="small muted">New requests show up here.</div></div></div>');
@@ -313,14 +314,15 @@ window.Owner = (function () {
     }
     var hiring = Jobs.homeRow();
     if (hiring) out += '<h2 class="sec">Hiring</h2><div class="card list">' + hiring + '</div>';
-    var due = A().salaryDue(), t = Biz.today(), next = Object.keys(c.closures).filter(function (x) { return x > t; }).sort()[0];
+    var due = A().salaryDue(), t = Biz.today(), next = Object.keys(c.closures).filter(function (x) { return x > t; }).sort()[0], mine = myLeave(t)[0];
     var soon = (due.people ? U.listBtn('data-go="payroll"', 'payroll', esc(due.month + ' salaries'), !due.left ? 'Everyone is paid' : due.left === 1 ? '1 person still to pay' : due.left + ' people still to pay') : '') +
-      (next ? U.listBtn('data-go="shop"', 'calOff', esc('Shop closed on ' + U.fmtDay(next)), esc(c.closures[next].reason || '')) : '');
+      (next ? U.listBtn('data-go="shop"', 'calOff', esc('Shop closed on ' + U.fmtDay(next)), esc(c.closures[next].reason || '')) : '') +
+      (mine ? U.listBtn('id="hMine"', 'leave', '<span>You are away</span>', esc(myLeaveText(mine))) : '');
     if (soon) out += '<h2 class="sec">Coming up</h2><div class="card list">' + soon + '</div>';
     app.innerHTML = U.appbar((biz && biz.name) || Biz.savedBizName() || 'StaffKart', { sub: U.dayText() }) + '<div class="screen home">' + out + '</div>';
 
     var g = function (id, route) { var el = $(id); if (el) el.addEventListener('click', function () { A().go(route); }); };
-    g('#hAll', 'today'); g('#hMore', 'today'); g('#hPlan', 'plan'); A().wireLegalLinks(app); g('#hStores', 'stores');
+    g('#hAll', 'today'); g('#hMore', 'today'); g('#hPlan', 'plan'); A().wireLegalLinks(app); g('#hStores', 'stores'); if ($('#hMine')) $('#hMine').addEventListener('click', myLeaveModal);
     $all('[data-go]', app).forEach(function (b) { b.addEventListener('click', function () { A().go(b.getAttribute('data-go')); }); });
     if ($('[data-act="add"]', app)) $('[data-act="add"]', app).addEventListener('click', function () { A().addStaff(); });
     $all('[data-every]').forEach(function (b) {
@@ -337,8 +339,8 @@ window.Owner = (function () {
     Biz.loadFaces().then(function (more) { if (more) A().onData('faces'); });
     Biz.loadNoOut();
   }
-  function wireAnswers(deck) {
-    wireDeck(deck); // first, so that the card starts to leave before it is answered
+  function wireAnswers(deck, list) {
+    if (!list) wireDeck(deck); // first, so that the card starts to leave before it is answered
     wireLeaveButtons(deck); wireRequests(deck); wireCorrections(deck);
     var photo = function (id) { return Biz.visibleAsks().filter(function (x) { return x.key === id; }); };
     $all('[data-photo-yes], [data-photo-no]', deck).forEach(function (b) {
@@ -580,6 +582,8 @@ window.Owner = (function () {
   // Badges for the notice rule and the daily leave limit
   function penaltyBadges(l, v) {
     if (l.status === 'cancelled') return '';
+    if (l.countAs === 'uninformed') return U.badge('Uninformed', 'exited');
+    if ((l.awayDates || []).length && !l.waived) return U.badge('Owner away', 'exited');
     var out = v.late ? (l.waived ? U.badge('Late, waived', 'active') : U.badge(v.all ? 'Late: uninformed' : 'Partly late', 'exited')) : U.badge('On time', 'active');
     if (v.over.length) out += ' ' + (l.waived ? U.badge('Allowed over limit', 'active') : U.badge('Day full: uninformed', 'exited'));
     return out;
@@ -593,6 +597,83 @@ window.Owner = (function () {
     return Rules.weekOver(l, others, staffFor(l.empId), Biz.settings(), Biz.closureList(), Biz.policy().weekCap).map(function (w) {
       return 'Offs from ' + U.fmtDay(w.from) + ' to ' + U.fmtDay(w.to) + ': ' + w.offs + ' with this leave. Your limit is ' + Biz.policy().weekCap + ' a week.';
     }).map(function (t) { return '<div class="small row-ic" data-week style="margin-top:6px">' + U.icon('alert') + '<span>' + esc(t) + '</span></div>'; }).join('');
+  }
+  // How a leave counts by the rule book, and why. One line for all its days, or one for each kind
+  var KIND = { informed: 'informed', uninformed: 'uninformed', away: 'taken while the owner is away' };
+  function whyCounts(p) {
+    return p.why === 'away' ? 'You are away then and staff cannot take leave. They were told, and still asked.' : p.why === 'set' ? 'You chose this.' : p.why === 'late' ? 'Asked less than ' + Biz.settings().noticeHours + ' working hours before.'
+      : p.why === 'full' ? 'The daily leave limit is already reached by someone who asked earlier.' : 'Asked in time.';
+  }
+  function cutText(kind) {
+    var p = Biz.policy();
+    return kind === 'uninformed' ? 'Extra cut for each full day: ' + p.uninformedRate + ' day’s pay.' : kind === 'away' ? 'Cut for each full day: ' + p.ownerAwayRate + ' day’s pay, always.' : 'No extra cut. It uses their monthly offs.';
+  }
+  function countsBox(l) {
+    if (l.status === 'cancelled' || !l.from) return '';
+    var by = {}, list = Biz.leaveAs(l);
+    list.forEach(function (p) { var k = p.kind + ' ' + p.why; (by[k] = by[k] || []).push(p); });
+    var keys = Object.keys(by), late = keys.length > 1;
+    if (!keys.length) return '<div class="small muted" style="margin-top:8px">The shop is closed then, so nothing is counted.</div>';
+    return '<div class="counts" data-counts="' + (keys.length === 1 ? by[keys[0]][0].kind : 'mixed') + '">' + keys.map(function (k) {
+      var p = by[k][0];
+      return '<div class="' + (p.kind === 'informed' ? 'good' : 'bad') + '">' + (late ? '<div class="small muted">' + by[k].map(function (x) { return esc(U.fmtDay(x.date)); }).join(', ') + '</div>' : '') +
+        '<strong>Counts as ' + KIND[p.kind] + '</strong><div class="small">' + whyCounts(p) + '</div><div class="small">' + cutText(p.kind) + '</div></div>';
+    }).join('') + '</div>' + (l.status !== 'rejected' && notAsked(l) ? '<div class="small row-ic" style="margin-top:6px">' + U.icon('alert') + '<span>You marked “no leave” for these days, but they had asked before that or use an older app, so the ' + Biz.policy().ownerAwayRate + '× cut does not apply.</span></div>' : '');
+  }
+  function notAsked(l) {
+    return Rules.leaveParts(l).some(function (p) { return Rules.awayHit(p.part, Biz.cache.ownerAway[p.date]) && (l.awayDates || []).indexOf(p.date) < 0; });
+  }
+  // Who else is away on a day: [{ name, part, waiting }], from requests, leaves logged by hand and weekly offs
+  function awayOn(d, except) {
+    var c = Biz.cache, seen = {}, out = [];
+    c.pending.concat(c.upcoming || [], c.recentLeaves || []).forEach(function (l) {
+      if (seen[l.id] || l.empId === except || !/^(pending|approved)$/.test(l.status) || (c.staffLoaded && !c.staff[l.empId])) return;
+      seen[l.id] = true;
+      Rules.leaveParts(l).forEach(function (p) { if (p.date === d) out.push({ id: l.empId, name: (c.staff[l.empId] || {}).name || l.staffName || 'Staff', part: p.part, waiting: l.status === 'pending' }); });
+    });
+    Store.listEmployees().forEach(function (e) {
+      if (e.id === except || e.status === 'exited' || out.some(function (x) { return x.id === e.id; })) return;
+      var hand = (e.leaves || []).filter(function (x) { return x.date === d; })[0];
+      if (hand) out.push({ id: e.id, name: e.name, part: hand.duration === 'half' ? 'half' : 'full' });
+      else if (e.weekOffDay != null && e.weekOffDay !== '' && +e.weekOffDay === Rules.weekday(d)) out.push({ id: e.id, name: e.name, part: 'off' });
+    });
+    return out;
+  }
+  var PART = { first: '1st half', second: '2nd half', half: 'Half day', off: 'Weekly off', full: '' };
+  function awayNames(d, except) {
+    var o = Biz.cache.ownerAway[d], tag = function (name, own, part, waiting) {
+      return '<span class="nm2"><b' + (own ? '' : ' translate="no"') + '>' + (own ? name : esc(name)) + '</b>' + (PART[part] ? ' <span>' + PART[part] + '</span>' : '') + (waiting ? ' <span>not answered yet</span>' : '') + '</span>';
+    };
+    return (o ? [tag('You', true, o.part)] : []).concat(awayOn(d, except).map(function (x) { return tag(x.name, false, x.part, x.waiting); }));
+  }
+  // The weeks a request falls in, with how many others are away on each day, and who on the days asked for
+  function schedule(l) {
+    if (!l.from || l.status === 'cancelled' || l.status === 'rejected') return '';
+    var to = l.to || l.from, a = Rules.addDays(l.from, -Rules.weekday(l.from)), b = Rules.addDays(to, 6 - Rules.weekday(to)), cells = '', rows = '', free = 0, n = 0;
+    for (var d = a; d <= b && n < 49; d = Rules.addDays(d, 1), n++) {
+      var who = awayNames(d, l.empId), on = d >= l.from && d <= to, shut = Biz.isClosedDay(d);
+      cells += '<div class="d ' + (on ? 'sel' : shut ? 'o' : 'u') + '">' + (+d.slice(8)) + (who.length ? '<i class="away">' + who.length + '</i>' : '') + '</div>';
+      if (!on) continue;
+      if (who.length) rows += '<div class="sch-row"><span class="small muted">' + esc(U.fmtDay(d)) + '</span><div>' + who.join('') + '</div></div>'; else if (!shut) free++;
+    }
+    return '<div class="sched" data-sched><div class="small"><strong>Who else is away</strong></div><div class="cal-head" aria-hidden="true">' + U.DOW.map(function (x) { return '<div>' + x[0] + '</div>'; }).join('') + '</div><div class="cal" aria-hidden="true">' + cells + '</div>' +
+      (rows || '<div class="small row-ic good" style="margin-top:8px">' + U.icon('checkCircle') + '<span>No one else is away on these days.</span></div>') + (rows && free ? '<div class="small muted" style="margin-top:6px">No one else is away on the other days.</div>' : '') + '</div>';
+  }
+  // The owner says themself what a leave counts as, and accepts it
+  function changeModal(l, after) {
+    var now = l.countAs === 'uninformed' ? 'uninformed' : l.waived ? 'informed' : '', book = {};
+    Biz.leaveAs(Object.assign({}, l, { waived: false, countAs: '' })).forEach(function (p) { book[KIND[p.kind]] = 1; });
+    var opt = function (v, t, sub) { return '<label class="opt"><input type="radio" name="lcAs" value="' + v + '"' + (v === now ? ' checked' : '') + ' /><span>' + t + (sub ? '<br><span class="small muted">' + sub + '</span>' : '') + '</span></label>'; };
+    U.openModal('Change how it counts', '<p class="small" style="margin-top:0">' + esc(datesText(l)) + '</p><fieldset class="opts one"><legend>Count this leave as</legend>' +
+      opt('', 'By the rule book', Object.keys(book).map(function (k) { return '<span>' + k + '</span>'; }).join(', ')) + opt('informed', 'Informed', cutText('informed')) + opt('uninformed', 'Uninformed', cutText('uninformed')) + '</fieldset>' +
+      '<div class="btn-row"><button class="btn ghost" id="lcNo">Back</button><button class="btn" id="lcYes">Accept and save</button></div>', function (m) {
+      $('#lcNo').addEventListener('click', U.closeModal);
+      $('#lcYes').addEventListener('click', function () {
+        var v = m.querySelector('[name=lcAs]:checked').value; U.busy(this, true);
+        Biz.decideLeave(l.id, 'approved', { waived: v === 'informed', countAs: v === 'uninformed' ? v : '' }).then(function () { U.closeModal(); U.toast('Leave approved'); if (after) after(); })
+          .catch(function (e) { U.closeModal(); U.toast(U.errText(e)); });
+      });
+    });
   }
   function overText(v) {
     return v.over.length ? 'Daily leave limit already reached on ' + v.over.map(U.fmtDay).join(', ') + ' by someone who applied earlier.' : '';
@@ -613,23 +694,20 @@ window.Owner = (function () {
     var lateTxt = penaltyBadges(l, v);
     var actions = '';
     if (l.status === 'pending') {
-      actions = '<div class="btn-row"><button class="btn no sm" data-lv-reject="' + esc(l.id) + '">Say no</button><button class="btn sm" data-lv-approve="' + esc(l.id) + '">Accept</button></div>';
+      actions = '<div class="btn-row"><button class="btn no sm" data-lv-reject="' + esc(l.id) + '">Say no</button><button class="btn ghost sm" data-lv-change="' + esc(l.id) + '">Change</button><button class="btn sm" data-lv-approve="' + esc(l.id) + '">Accept</button></div>';
     } else if (l.status === 'approved' && l.from >= Biz.today()) {
       actions = '<div class="btn-row"><button class="btn no sm" data-lv-reject="' + esc(l.id) + '">Say no instead</button><button class="btn ghost sm" data-lv-cancel="' + esc(l.id) + '">Cancel leave</button></div>';
     } else if (l.status === 'rejected') {
       actions = '<div class="btn-row"><button class="btn ghost sm" data-lv-approve="' + esc(l.id) + '">Accept instead</button></div>';
     }
-    if ((v.late || v.over.length) && !l.waived && l.status !== 'cancelled') {
-      actions += '<button class="btn ghost sm" data-lv-waive="' + esc(l.id) + '" style="width:auto;margin-top:6px">' + (v.late ? (v.over.length ? 'Count as informed' : 'Waive late penalty') : 'Allow it (count as informed)') + '</button>';
-    }
+    if (l.status === 'approved') actions += '<button class="btn ghost sm" data-lv-change="' + esc(l.id) + '" style="width:auto;margin-top:6px">Change how it counts</button>';
     return '<div class="card leave" data-leave="' + esc(l.id) + '">' +
       '<div class="row between"><strong>' + esc(opts.showName === false ? CATEGORY[l.category] || 'Leave' : l.staffName || staffFor(l.empId).name || 'Staff') + '</strong>' + statusBadge(l) + '</div>' +
       '<div class="small" style="margin-top:2px">' + esc(datesText(l)) + (opts.showName === false ? '' : ' · ' + esc(CATEGORY[l.category] || 'Leave')) + '</div>' +
       (l.reason ? '<div class="small quote">“' + esc(l.reason) + '”</div>' : '') +
       '<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">' + lateTxt +
       '<span class="small muted">applied ' + esc(U.fmtWhen(Biz.ms(l.appliedAt), tz)) + (v.deadline ? ' · deadline ' + esc(U.fmtWhen(v.deadline, tz)) : '') + '</span></div>' +
-      (v.over.length && l.status !== 'cancelled' ? '<div class="small" style="margin-top:4px">' + esc(overText(v)) + (l.waived ? '' : ' Counts as uninformed unless you allow it.') + '</div>' : '') +
-      weekText(l) +
+      (l.status === 'rejected' ? '' : countsBox(l)) + weekText(l) + (l.status === 'pending' ? schedule(l) : '') +
       (l.ownerNote ? '<div class="small muted" style="margin-top:4px">Your note: ' + esc(l.ownerNote) + '</div>' : '') +
       actions + '</div>';
   }
@@ -640,16 +718,7 @@ window.Owner = (function () {
     $all('[data-lv-approve]', root).forEach(function (b) { b.addEventListener('click', function () { decide(find(b.getAttribute('data-lv-approve')), 'approved', after); }); });
     $all('[data-lv-reject]', root).forEach(function (b) { b.addEventListener('click', function () { rejectModal(find(b.getAttribute('data-lv-reject')), after); }); });
     $all('[data-lv-cancel]', root).forEach(function (b) { b.addEventListener('click', function () { decide(find(b.getAttribute('data-lv-cancel')), 'cancelled', after); }); });
-    $all('[data-lv-waive]', root).forEach(function (b) {
-      b.addEventListener('click', function () {
-        var l = find(b.getAttribute('data-lv-waive'));
-        var vv = l.from ? verdict(l) : { late: true, over: [] };
-        U.confirmBox(vv.late ? 'Waive late penalty?' : 'Allow this leave?', (vv.over.length && !vv.late ? 'The daily leave limit is full on that day. ' : '') +
-          'This leave will count as informed (normal leave) instead of uninformed.', vv.late ? 'Waive' : 'Allow').then(function (ok) {
-          if (ok) Biz.decideLeave(l.id, l.status || 'approved', { waived: true }).then(function () { U.toast(vv.late ? 'Penalty waived' : 'Leave allowed'); if (after) after(); }).catch(function (e) { U.toast(U.errText(e)); });
-        });
-      });
-    });
+    $all('[data-lv-change]', root).forEach(function (b) { b.addEventListener('click', function () { var l = find(b.getAttribute('data-lv-change')); if (l.from) changeModal(l, after); }); });
   }
   function decide(l, status, after, note) {
     return Biz.decideLeave(l.id, status, note != null ? { note: note } : null).then(function () {
@@ -693,6 +762,18 @@ window.Owner = (function () {
     }
   }
 
+  // ================= NOTIFICATIONS =================
+  // Everything behind the bell: what needs an answer first, with its buttons, then what is only for the owner to know
+  function renderNotices() {
+    var app = $('#app'), all = waiting(), tell = all.filter(function (w) { return w.kind === 'cancelled'; }), ask = all.filter(function (w) { return w.kind !== 'cancelled'; });
+    var cards = function (list) { return list.map(function (w) { return waitCard(w, 0); }).join(''); };
+    app.innerHTML = U.appbar('Notifications', { back: true }) + '<div class="screen notices" id="ntList">' +
+      (!all.length ? U.empty('bell', 'Nothing new', 'Leave requests, photos to check and questions from staff show here.') : '') +
+      (ask.length ? '<h2 class="section">Needs your answer</h2>' + cards(ask) : '') + (tell.length ? '<h2 class="section">For you to know</h2>' + cards(tell) : '') + '</div>';
+    A().wireBar(); wireAnswers($('#ntList'), true);
+    Biz.loadNoOut();
+  }
+
   // The urgent pop-up when a new request arrives while the app is open
   function urgentPopup(leaveId) {
     var l = (Biz.cache.pending || []).filter(function (x) { return x.id === leaveId; })[0];
@@ -713,7 +794,7 @@ window.Owner = (function () {
     if (date === Biz.today()) return Biz.dayToday(empId, att, leaves);
     return Biz.evaluateWith(Store.getEmployee(empId) || {}, Biz.cache.staff[empId], date, date, all, leaves).days[0];
   }
-  var SET_TO = { present: 'Present', half_informed: 'Half day', half_uninformed: 'Half day', off: 'Day off' }; // days the owner set
+  var SET_TO = { present: 'Present', half_informed: 'Half day', half_uninformed: 'Half day', half_away: 'Half day', off: 'Day off' }; // days the owner set
   // How someone's day is going. line: in words; k: in, late, out, ask, away, miss, soon, none; small: two or
   // three words for under a face
   function todayOf(s) {
@@ -890,7 +971,7 @@ window.Owner = (function () {
   function dayClass(day) {
     if (day.status === 'present' && !day.tracked && day.source !== 'owner' && !day.inAt) return 'x';
     var cls = STATUS_CLASS[day.status] || 'x';
-    if ((day.status === 'leave' || day.status === 'half') && day.parts.some(function (p) { return p.kind === 'uninformed'; })) cls += ' bad';
+    if ((day.status === 'leave' || day.status === 'half') && day.parts.some(function (p) { return p.kind !== 'informed'; })) cls += ' bad';
     return cls;
   }
   function calendar(days, monthYM, todayIso) {
@@ -943,6 +1024,7 @@ window.Owner = (function () {
       });
     }).catch(function (err) { var el = $('#atCal'); if (el && my === attToken) el.innerHTML = '<div class="empty small">' + esc(U.errText(err)) + '</div>'; });
   }
+  function partsText(day) { return day.parts.map(function (p) { return (p.days === 1 ? 'Full day ' : 'Half day ') + KIND[p.kind]; }).join(' + '); }
   // The month in four figures, under its calendar
   function sums(res) {
     var half = function (n) { return Math.round(n * 2) / 2; };
@@ -970,10 +1052,17 @@ window.Owner = (function () {
     if (flags.missingOut) flagTxt.push('no check-out');
     if (flags.waiting) flagTxt.push('photo waiting for your answer');
     var apps = leaves.filter(function (l) { return l.status !== 'cancelled' && Rules.leaveParts(l).some(function (p) { return p.date === day.date; }); });
-    var counted = flags.decide ? 'Waiting for your answer' : day.parts.length ? day.parts.map(function (p) { return (p.days === 1 ? 'Full day ' : 'Half day ') + p.kind; }).join(' + ') : 'Nothing deducted';
-    var opts = [''].concat(Object.keys(Rules.OVERRIDES)).map(function (k) {
-      return '<label class="opt"><input type="radio" name="dmFix" value="' + k + '"' + ((att.ownerStatus || '') === k ? ' checked' : '') + ' /><span>' + (k ? esc(Rules.OVERRIDES[k].label) : 'Automatic (from attendance)') + '</span></label>';
-    }).join('');
+    var counted = flags.decide ? 'Waiting for your answer' : day.parts.length ? partsText(day) : 'Nothing deducted';
+    // Half day and Leave count as the rule book says for this day; the other ways are one tap further
+    var half = Biz.byRuleBook(e, day.date, 0.5, leaves), whole = Biz.byRuleBook(e, day.date, 1, leaves), main = ['', 'present', half.status, whole.status, 'off'];
+    var WHY = { away: 'you were away and leave was not allowed', set: 'you chose this for their leave', late: 'asked too late', full: 'the daily leave limit was reached', rejected: 'the leave was not accepted', none: 'no leave was asked for', off: 'their weekly off', ok: 'asked in time' };
+    var opt = function (k, name, sub) {
+      return '<label class="opt"><input type="radio" name="dmFix" value="' + k + '"' + ((att.ownerStatus || '') === k ? ' checked' : '') + ' /><span>' + (name || esc(Rules.OVERRIDES[k].label)) + (sub || '') + '</span></label>';
+    };
+    var by = function (x) { return '<br><span class="small muted"><span>' + KIND[x.status.split('_')[1]] + '</span>: <span>' + WHY[x.why] + '</span></span>'; };
+    var other = Object.keys(Rules.OVERRIDES).filter(function (k) { return main.indexOf(k) < 0 && (!/_away$/.test(k) || k === att.ownerStatus); });
+    var opts = opt('', 'Automatic (from attendance)') + opt('present') + opt(half.status, 'Half day', by(half)) + opt(whole.status, 'Leave', by(whole)) + opt('off');
+    var more = '<details class="more-opts"' + (other.indexOf(att.ownerStatus) >= 0 ? ' open' : '') + '><summary>Count it in another way' + U.chev() + '</summary><div class="opts">' + other.map(function (k) { return opt(k); }).join('') + '</div></details>';
     U.openModal(U.fmtDay(day.date) + ' · ' + e.name,
       '<div class="list-row"><span class="muted">Status</span><strong>' + esc(day.label || day.status) + '</strong></div>' +
       '<div class="list-row"><span class="muted">Counts as</span><strong>' + esc(counted) + '</strong></div>' +
@@ -986,7 +1075,7 @@ window.Owner = (function () {
         (paid ? '<div class="small amber" style="margin-top:6px">' + esc('The salary for ' + A().monthLabel(A().salaryMonthForPayDate(paid.payDate)) + ' is saved already and does not change by itself. If this day changes the pay, edit that payslip too.') + '</div>' : '') +
         '<button class="btn no sm" data-ask-decline="' + esc(ask.id) + '" style="width:auto;margin-top:8px">Say no</button></div>' : '') +
       '<div style="height:8px"></div>' +
-      '<fieldset class="opts"><legend>Correct this day (only you can)</legend>' + opts + '</fieldset>' +
+      '<fieldset class="opts"><legend>Correct this day (only you can)</legend>' + opts + '</fieldset>' + more +
       U.field('Note', '<input id="dmNote" value="' + esc(att.ownerNote || '') + '" placeholder="e.g. Phone was dead, came on time" />', ask ? 'They will see this note.' : '') +
       '<div class="err" id="dmErr" role="alert"></div>' +
       '<div class="btn-row"><button class="btn ghost" id="dmClose">Close</button><button class="btn" id="dmSave">Save</button></div>' +
@@ -1119,7 +1208,7 @@ window.Owner = (function () {
   function renderShop() {
     var app = $('#app'), b = Biz.cache.biz || {}, s = Biz.settings(), t = Biz.today(), stores = Biz.cache.stores;
     var shut = U.DOW.filter(function (d, i) { return !s.openDays[i]; }).map(function (d) { return I18N.t(d); });
-    var next = Object.keys(Biz.cache.closures).sort().filter(function (d) { return d >= t; })[0];
+    var next = Object.keys(Biz.cache.closures).sort().filter(function (d) { return d >= t; })[0], myNext = myLeave(t)[0];
     var row = function (k, ico, label, now) { return U.listBtn('data-shop="' + k + '"', ico, label, now); };
     app.innerHTML = U.appbar('Shop settings', { back: true }) + '<div class="screen">' +
       '<div class="card list">' + U.listBtn('data-shop="biz"', 'store', 'Business details', 'Name, address, Maps link and your contact') + '</div>' +
@@ -1132,13 +1221,14 @@ window.Owner = (function () {
       U.listBtn('data-go="stores"', 'phoneApp', 'Shop Wi-Fi', 'Used when a phone’s location fails', stores.some(function (x) { return (x.wifi || []).length; }) ? U.badge('Added', 'active') : U.badge('Not added')) +
       row('photos', 'camera', 'Check-in photos', 'Kept for ' + Rules.photoDays(b.settings) + ' days') + '</div>' +
       '<h2 class="section">Leave and money</h2><div class="card list">' +
+      row('mine', 'leave', 'My leave', myNext ? '<span>' + esc(myLeaveText(myNext)) + '</span><br><span>' + (myNext.staffOk ? 'Staff can take leave' : 'Staff cannot take leave') + '</span>' : 'Mark the days you will be away') +
       row('notice', 'calClock', 'How early to ask for leave', s.noticeHours + ' working hours before') +
       row('cap', 'users', 'Daily leave limit', s.leaveCap ? s.leaveCap + ' staff at most' : 'No limit') +
       row('adv', 'handCoins', 'Advances', !s.advanceAfterDays && s.advanceFromDay < 2 ? 'No limit' :
         (s.advanceAfterDays ? '<span>After ' + s.advanceAfterDays + ' days of work</span>' : '') + (s.advanceAfterDays && s.advanceFromDay > 1 ? '<br>' : '') + (s.advanceFromDay > 1 ? '<span>From day ' + s.advanceFromDay + ' of the month</span>' : '')) + '</div></div>';
     A().wireBar();
     $all('[data-go]', app).forEach(function (x) { x.addEventListener('click', function () { A().go(x.getAttribute('data-go')); }); });
-    $all('[data-shop]').forEach(function (x) { x.addEventListener('click', function () { var k = x.getAttribute('data-shop'); if (k === 'closed') closedModal(); else shopModal(SHOP[k]); }); });
+    $all('[data-shop]').forEach(function (x) { x.addEventListener('click', function () { var k = x.getAttribute('data-shop'); if (k === 'closed') closedModal(); else if (k === 'mine') myLeaveModal(); else shopModal(SHOP[k]); }); });
   }
   function shopModal(S) {
     U.openModal(S.title, S.html(Biz.cache.biz || {}, Biz.settings()) + '<div class="err" id="shErr"></div>' +
@@ -1220,6 +1310,52 @@ window.Owner = (function () {
       $('#clAdd').addEventListener('click', function () {
         var dd = $('#clDate').value; if (!dd) return U.toast('Pick a date');
         Biz.addClosure(dd, $('#clReason').value.trim()).then(function () { U.toast('Marked closed'); setTimeout(list, 150); }).catch(function (e) { U.toast(U.errText(e)); });
+      });
+    });
+  }
+
+  // ================= THE OWNER'S OWN LEAVE =================
+  // Days in a row with the same answer are one line: { from, to, part, staffOk, dates }
+  function myLeave(from) {
+    var c = Biz.cache.ownerAway, out = [];
+    Object.keys(c).sort().filter(function (d) { return d >= from; }).forEach(function (d) {
+      var x = c[d], l = out[out.length - 1];
+      if (l && Rules.addDays(l.to, 1) === d && l.part === x.part && l.staffOk === x.staffOk) { l.to = d; l.dates.push(d); } else out.push({ from: d, to: d, part: x.part, staffOk: x.staffOk, dates: [d] });
+    });
+    return out;
+  }
+  function myLeaveText(x) { return datesText(x.part === 'full' ? { from: x.from, to: x.to, duration: 'full' } : { from: x.from, duration: 'half', half: x.part }) + (x.part !== 'full' && x.to !== x.from ? ' → ' + U.fmtDay(x.to) : ''); }
+  function myLeaveModal() {
+    var t = Biz.today(), next = Rules.addDays(t, 1);
+    U.openModal('My leave', '<p class="small" style="margin-top:0">Mark the days you will be away. Staff see them when they ask for leave.</p>' +
+      '<div class="grid2">' + U.field('From', '<input id="mlFrom" type="date" min="' + t + '" value="' + next + '" />') + U.field('To', '<input id="mlTo" type="date" min="' + t + '" value="' + next + '" />') + '</div>' +
+      U.field('How much of the day', '<select id="mlPart"><option value="full">Full day</option><option value="first">First half</option><option value="second">Second half</option></select>') +
+      '<fieldset class="opts"><legend>Can staff take leave on these days?</legend><label class="opt"><input type="radio" name="mlOk" value="1" /><span>Yes</span></label><label class="opt"><input type="radio" name="mlOk" value="0" /><span>No</span></label></fieldset>' +
+      '<div class="hint" id="mlHint">If you say No, staff are told that you are away. Anyone who still wants leave must say Yes to a cut of ' + Biz.policy().ownerAwayRate + ' day’s pay for each day, and you still decide. You can change the cut in Settings → Salary rules.</div>' +
+      '<div class="err" id="mlErr" role="alert"></div><button class="btn" id="mlAdd">Save my leave</button><div id="mlList" style="margin:14px 0"></div><button class="btn ghost" id="mlDone">Done</button>', function (m) {
+      function list() {
+        var box = $('#mlList'); if (!box) return;
+        var all = myLeave(t);
+        box.innerHTML = all.length ? all.map(function (x, i) {
+          var who = {}; x.dates.forEach(function (d) { awayOn(d).forEach(function (y) { if (y.part !== 'off') who[y.name] = 1; }); });
+          return '<div class="list-row"><div><strong>' + esc(myLeaveText(x)) + '</strong><div class="small muted">' + (x.staffOk ? 'Staff can take leave' : 'Staff cannot take leave') + '</div>' +
+            (Object.keys(who).length ? '<div class="small amber"><span>Already asked for leave then:</span> <span translate="no">' + esc(Object.keys(who).join(', ')) + '</span></div>' : '') + '</div>' +
+            '<button class="icon-btn sm" data-unaway="' + i + '" aria-label="Remove">' + U.icon('trash') + '</button></div>';
+        }).join('') : '<div class="small muted">No leave marked.</div>';
+        $all('[data-unaway]', box).forEach(function (b) {
+          b.addEventListener('click', function () { b.disabled = true; Biz.removeOwnerAway(all[+b.getAttribute('data-unaway')].dates).then(function () { setTimeout(list, 150); }).catch(function (e) { b.disabled = false; U.toast(U.errText(e)); }); });
+        });
+      }
+      list();
+      $('#mlDone').addEventListener('click', U.closeModal);
+      $('#mlFrom').addEventListener('change', function () { if ($('#mlTo').value < this.value) $('#mlTo').value = this.value; });
+      $('#mlAdd').addEventListener('click', function () {
+        var from = $('#mlFrom').value, to = $('#mlTo').value || from, ok = m.querySelector('[name=mlOk]:checked'), b = this;
+        var err = !from ? 'Pick a date' : from < t ? 'Pick today or a later date.' : to < from ? '“To” is before “From”.' : Rules.daysBetween(from, to) > 92 ? 'Mark up to 3 months at a time.' : !ok ? 'Choose whether staff can take leave on these days.' : '';
+        $('#mlErr').textContent = I18N.t(err); if (err) return;
+        U.busy(b, true);
+        Biz.addOwnerAway(from, to, $('#mlPart').value, ok.value === '1').then(function () { if (b.isConnected) U.busy(b, false); U.toast('Your leave is saved'); setTimeout(list, 150); })
+          .catch(function (e) { if (!b.isConnected) return; U.busy(b, false); $('#mlErr').textContent = U.errText(e); });
       });
     });
   }
@@ -1327,7 +1463,9 @@ window.Owner = (function () {
   // ================= PLANS =================
   // What StaffKart does, for this page. To add a feature, add a line here and its Hindi in hi.js.
   var FEATURES = ['Check-in and check-out with a photo and location', 'Leave requests, with your own leave rules', 'Salary from attendance, leave and advances',
-    'Payslips as PDF, also in the staff app', 'Final settlement when someone leaves', 'Your rule book, in Hindi and English', 'Backup of your salary book'];
+    'Payslips as PDF, and shown in the staff app', 'Final settlement when someone leaves', 'Your rule book, in Hindi and English', 'Backup of your salary book'];
+  // What only some plans have (Rules.FEATURES; the admin ticks them for each plan)
+  var PLUS = { slips: 'Staff can download their payslips', team: 'Staff analytics for the whole team', person: 'Analytics for each employee, for any dates' };
   var QUESTIONS = [
     ['Can I change my plan later?', 'Yes. A bigger plan starts at once, and you pay only the difference. A smaller one starts when the plan you have now ends.'],
     ['What happens when my free trial or plan ends?', 'Your staff cannot mark attendance or apply for leave, and you cannot add staff or work out new salaries, until you choose a plan. Nothing is deleted: you can still see and download everything. Those days do not count as absences.'],
@@ -1356,11 +1494,11 @@ window.Owner = (function () {
     var app = $('#app'), biz = Biz.cache.biz || {}, plan = biz.plan || {}, sub = Biz.subscription(biz), tier = sub.tier, exp = sub.ends;
     var active = Store.listEmployees().filter(function (e) { return e.status !== 'exited'; }).length;
     var limit = Biz.staffLimit(), trial = sub.kind === 'trial', ended = sub.kind === 'ended', rzp = sub.kind === 'paid' && plan.source === 'razorpay';
-    var now = { tier: tier, trial: trial, productId: rzp && !plan.failed && plan.productId, changes: trial || (sub.kind === 'paid' && !!exp) };
+    var now = { tier: tier, plan: plan, trial: trial, productId: rzp && !plan.failed && plan.productId, changes: trial || (sub.kind === 'paid' && !!exp) };
     app.innerHTML = U.appbar('Plans', { back: true }) + '<div class="screen">' +
-      '<div class="card hero"><div class="small">Your plan</div><div class="plan-now">' + Biz.planLabel(biz) + '</div>' +
+      '<div class="card hero"><div class="small">Your plan</div><div class="plan-now">' + Biz.planText(biz) + '</div>' +
       (exp ? '<div class="small">' + (ended ? 'Ended on' : trial ? 'Free until' : plan.willRenew ? 'Renews on' : 'Ends on') + ' ' + esc(U.fmtDate(Rules.localDateOf(exp, Biz.tz()))) + '.</div>' : '') +
-      (plan.next && sub.kind === 'paid' ? '<div class="small">Then: ' + Biz.planName(plan.next.tier) + '</div>' : '') +
+      (plan.next && sub.kind === 'paid' ? '<div class="small"><span>Then: ' + Biz.planName(plan.next.tier) + '</span>' + (plan.next.vname ? ' <span translate="no">· ' + esc(plan.next.vname) + '</span>' : '') + '</div>' : '') +
       (sub.kind === 'given' ? '<div class="small">Given by the app team.</div>' : '') +
       (limit === Infinity || ended ? '<div class="small">' + active + ' staff</div>'
         : '<progress value="' + active + '" max="' + limit + '" aria-label="Working staff"></progress><div class="small">' + active + ' of ' + limit + ' staff</div>') + '</div>' +
@@ -1388,14 +1526,16 @@ window.Owner = (function () {
   function planPick() { return '<h2 class="section">Choose a plan</h2><div id="plPick"></div>'; }
   function wirePlans(now, prices, web) {
     var box = $('#plPick'), foot = $('#plFoot');
-    var of = function (tier, per, price, each, note) { return { tier: tier, per: per, price: price, each: each, note: note }; };
+    var of = function (x, per, price, each, note) { return { id: x.tier + (x.v ? '/' + x.v : ''), tier: x.tier, v: x.v, name: x.name, has: x.has, per: per, price: price, each: each, note: note }; };
     var each = function (total, tier) { return total && isFinite(Rules.PLANS[tier]) ? U.money(Math.round(total / Rules.PLANS[tier])) : ''; };
     var gross = function (n) { return U.money(Math.round(n * (prices.gst ? 1.18 : 1))); }; // as in server/pay.js
-    var items = [].concat.apply([], Object.keys(Rules.PRICES).map(function (t) {
-      var p = prices && prices[t]; if (!p) return [of(t, 'a month', '')];
-      return [[of(t, 'a month', U.money(p.m), each(p.m, t)), 'month', p.m], [of(t, 'a year', U.money(p.y), each(p.y / 12, t), p.m * 12 > p.y ? 'you save ' + U.money(p.m * 12 - p.y) : ''), 'year', p.y]]
-        .map(function (x) { return Object.assign(x[0], { web: x[1], total: gross(x[2]), mine: now.changes && now.productId === t + '_' + x[1] }); });
-    })).filter(function (o) { return now.changes || Rules.planRank(o.tier) > Rules.planRank(now.tier); })
+    var items = [].concat.apply([], Rules.packages(prices).map(function (p) {
+      var t = p.tier; if (!prices) return [of(p, 'a month', '')];
+      return [[of(p, 'a month', U.money(p.m), each(p.m, t)), 'month', p.m], [of(p, 'a year', U.money(p.y), each(p.y / 12, t), p.m * 12 > p.y ? 'you save ' + U.money(p.m * 12 - p.y) : ''), 'year', p.y]]
+        .map(function (x) { return Object.assign(x[0], { web: x[1], total: gross(x[2]), mine: now.changes && now.productId === t + '_' + x[1] + (p.v ? '_' + p.v : '') }); });
+    })).filter(function (o) { // of the size they have for good, only what would give them something more (as in server/pay.js)
+      return now.changes || Rules.planRank(o.tier) > Rules.planRank(now.tier) || (o.tier === now.tier && o.has.some(function (f) { return !Rules.planHas(now.plan, f); }));
+    })
       .sort(function (a, b) { return Rules.planRank(a.tier) - Rules.planRank(b.tier); });
     if (!items.length) { box.previousElementSibling.remove(); box.remove(); return; }
     var pers = Object.keys(PER).filter(function (p) { return items.some(function (o) { return o.per === p; }); }), chosen = null;
@@ -1409,20 +1549,20 @@ window.Owner = (function () {
         : '<p class="hint">Paying opens soon. Until then everything keeps working, also after your 30 free days. Nothing is charged by itself.</p>');
     function draw() {
       var list = items.filter(function (o) { return o.per === pick.per && Rules.PLANS[o.tier] >= pick.crew; });
-      chosen = list.filter(function (o) { return o.tier === pick.tier && !o.mine; })[0] || list.filter(function (o) { return !o.mine; })[0] || null;
+      chosen = list.filter(function (o) { return o.id === pick.tier && !o.mine; })[0] || list.filter(function (o) { return !o.mine; })[0] || null;
       $('#plCrewN').textContent = pick.crew; $('#plCrew').style.setProperty('--fill', (pick.crew - 1) / 49 * 100 + '%');
       $('#plList').innerHTML = list.map(function (o, i) {
         var tag = web ? 'label' : 'div';
-        return '<' + tag + ' class="plan" data-plan="' + o.tier + '">' + (web ? '<input type="radio" name="plTier" value="' + o.tier + '"' + (o === chosen ? ' checked' : '') + (o.mine ? ' disabled' : '') + ' />' : '') +
-          '<span class="nm"><b>' + Biz.planName(o.tier) + '</b>' + (o.mine ? U.badge('Your plan', 'active') : i === 0 ? U.badge('Fits you', 'blue') : '') + '</span>' +
+        return '<' + tag + ' class="plan" data-plan="' + o.id + '">' + (web ? '<input type="radio" name="plTier" value="' + o.id + '"' + (o === chosen ? ' checked' : '') + (o.mine ? ' disabled' : '') + ' />' : '') +
+          '<span class="nm"><b>' + Biz.planName(o.tier) + '</b>' + (o.name ? ' <span class="vn" translate="no">' + esc(o.name) + '</span>' : '') + (o.mine ? U.badge('Your plan', 'active') : i === 0 ? U.badge('Fits you', 'blue') : '') + '</span>' +
           '<span class="pr">' + (o.price ? '<b>' + esc(o.price) + '</b> <span>' + o.per + '</span>' : '') + '</span>' +
           '<span class="bar"><i style="width:' + Math.min(100, Rules.PLANS[o.tier] * 2) + '%"></i></span>' +
-          '<span class="pp">' + (prices && prices.gst ? '<span>+ 18% GST</span> ' : '') + (o.note ? '<span>' + o.note + '</span>' : o.each ? '<span>from ' + o.each + ' a person</span>' : '') + '</span></' + tag + '>';
+          '<span class="pp">' + (prices && prices.gst ? '<span>+ 18% GST</span> ' : '') + (o.note ? '<span>' + o.note + '</span>' : o.each ? '<span>from ' + o.each + ' a person</span>' : '') + '</span><span class="has">' + Rules.FEATURES.map(function (f) { var y = o.has.indexOf(f) >= 0; return '<span class="' + (y ? 'y' : 'n') + '">' + U.icon(y ? 'check' : 'x') + '<span>' + PLUS[f] + (y ? '' : ': not included') + '</span></span>'; }).join('') + '</span></' + tag + '>';
       }).join('') || '<p class="small muted">No plan of this kind covers that many staff.</p>';
       $all('[name=plTier]').forEach(function (x) { x.addEventListener('change', function () { pick.tier = x.value; draw(); $('[name=plTier]:checked').focus({ preventScroll: true }); }); });
       if (!foot || !web) return;
       foot.hidden = !chosen;
-      if (chosen) $('#plBuy').innerHTML = '<span>Choose ' + Biz.planName(chosen.tier) + '</span> <span translate="no">· ' + esc(chosen.total || chosen.price) + '</span> <span>' + chosen.per + '</span>';
+      if (chosen) $('#plBuy').innerHTML = '<span>Choose ' + Biz.planName(chosen.tier) + '</span>' + (chosen.name ? ' <span translate="no">' + esc(chosen.name) + '</span>' : '') + ' <span translate="no">· ' + esc(chosen.total || chosen.price) + '</span> <span>' + chosen.per + '</span>';
     }
     draw();
     $('#plCrew').addEventListener('input', function () { pick.crew = +this.value; draw(); });
@@ -1432,7 +1572,7 @@ window.Owner = (function () {
     $('#plBuy').addEventListener('click', function () {
       var b = this; if (!chosen) return;
       $('#plErr').textContent = ''; b.disabled = true;
-      Billing.payWeb({ tier: chosen.tier, per: chosen.web }).catch(function (e) { return { ok: false, message: U.errText(e) }; }).then(function (res) {
+      Billing.payWeb({ tier: chosen.tier, v: chosen.v, name: chosen.name, per: chosen.web }).catch(function (e) { return { ok: false, message: U.errText(e) }; }).then(function (res) {
         b.disabled = false;
         if (res.ok) U.toast(res.message); else if (res.message && $('#plErr')) $('#plErr').textContent = res.message;
       });
@@ -1457,7 +1597,7 @@ window.Owner = (function () {
   }
   return {
     question: question, renderChoose: renderChoose, renderSetup: renderSetup, firstRunTips: firstRunTips, termsGate: termsGate, renderHome: renderHome, waiting: waiting,
-    renderInbox: renderInbox, urgentPopup: urgentPopup, renderToday: renderToday, renderAsks: renderAsks, attendanceTab: attendanceTab,
+    renderInbox: renderInbox, PLUS: PLUS, CATEGORY: CATEGORY, renderNotices: renderNotices, myLeaveModal: myLeaveModal, partsText: partsText, urgentPopup: urgentPopup, renderToday: renderToday, renderAsks: renderAsks, attendanceTab: attendanceTab,
     appLeavesSection: appLeavesSection, renderShop: renderShop, renderStores: renderStores, renderPlan: renderPlan, PAUSED: PAUSED, HELP: HELP,
     todayFor: todayFor, fixToday: fixToday, sums: sums, leaveCard: leaveCard, verdict: verdict, calendar: calendar, monthBounds: monthBounds,
     datesText: datesText, leftText: leftText, statusBadge: statusBadge, penaltyBadges: penaltyBadges, overText: overText, showPhoto: showPhoto, CATEGORIES: CATEGORIES, categoryLabel: categoryLabel, categoryOptions: categoryOptions, CATEGORY: CATEGORY,

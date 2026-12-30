@@ -802,10 +802,11 @@ window.Staff = (function () {
     return cut ? I18N.t('If you are not on leave, this counts as an uninformed leave. Pay cut: {c}.', { c: daysText(cut) }) : I18N.t('If you are not on leave, this counts as an uninformed leave.');
   }
   function lateRule() { return Biz.settings().lateRule.slice(-1)[0]; } // the one that is on, or comes next
-  // What a late day means: { lateHalf, lateNo, lateOf, lateAll } as Rules.markLate sets them
+  // What a late day means: { lateDone, lateFor, lateNo, lateOf, lateAll } as Rules.markLate sets them
   function lateText(d) {
     var next = lateRule(), left = d.lateOf - d.lateNo, v = next && { date: hiText(U.fmtDate(next.from)), n: next.n };
-    if (d.lateHalf) return d.lateOf === 1 ? I18N.t('Each late day counts as a half-day leave here: a half day is marked.') : I18N.t('You were late on {n} days this month, so a half-day leave is marked. The count now starts again.', { n: d.lateAll });
+    if (d.lateDone || d.lateHalf) return d.lateOf === 1 ? I18N.t('Each late day counts as a half-day leave here: a half day is marked.')
+      : I18N.t('You were late on {n} days this month, so {day} is marked as a half-day leave. The count now starts again.', { n: d.lateAll, day: hiText(U.fmtDay(d.lateFor || d.date)) });
     if (d.lateNo) return left === 1 ? I18N.t('If you are late on 1 more day this month, a half-day leave will be marked.') : I18N.t('If you are late on {n} more days this month, a half-day leave will be marked.', { n: left });
     if (next && next.n && next.from > Biz.today()) return next.n === 1 ? I18N.t('Please come on time. From {date}, each late day counts as a half-day leave.', v) : I18N.t('Please come on time. From {date}, every {n} late days in a month count as a half-day leave.', v);
     return I18N.t('Please come on time. Your employer can see when you come late.');
@@ -838,7 +839,7 @@ window.Staff = (function () {
         if (d.date < n.from || d.date >= t || n.told[d.date]) return;
         // someone who left early has accepted that at the check-out
         if (un && !d.inAt) n.list.push({ date: d.date, days: un, all: all[ym] });
-        else if (d.lateNo) n.list.push({ date: d.date, min: d.flags.lateMin, lateNo: d.lateNo, lateOf: d.lateOf, lateAll: d.lateAll, lateHalf: d.lateHalf });
+        else if (d.lateNo && (d.lateDone || !d.lateHalf)) n.list.push({ date: d.date, min: d.flags.lateMin, lateNo: d.lateNo, lateOf: d.lateOf, lateAll: d.lateAll, lateDone: d.lateDone, lateFor: d.lateFor }); // a day that became the half day is told with the last late
         else return;
         n.told[d.date] = 1;
       });
@@ -1123,14 +1124,16 @@ window.Staff = (function () {
       return f;
     }
     function month() {
-      var b = Owner.monthBounds(ym), f = read(), h = '';
+      var b = Owner.monthBounds(ym), f = read(), h = '', shut = false;
       for (var i = 0; i < Rules.weekday(b.from); i++) h += '<div class="d n"></div>';
       for (var d = b.from; d <= b.to; d = Rules.addDays(d, 1)) {
         var on = d >= f.from && d <= f.to;
-        h += '<button type="button" class="d ' + (on ? 'sel' : d < t ? 'past' : offDay(d) ? 'o' : 'u') + (d === t ? ' today' : '') + '" data-date="' + d + '" aria-pressed="' + on + '" aria-label="' + esc(U.fmtDay(d)) + '"' + (d < t ? ' disabled' : '') + '>' + (+d.slice(8)) + '</button>';
+        h += '<button type="button" class="d ' + (on ? 'sel' : d < t ? 'past' : offDay(d) ? 'o' : 'u') + (d === t ? ' today' : '') + '" data-date="' + d + '" aria-pressed="' + on + '" aria-label="' + esc(U.fmtDay(d)) + '"' + (d < t ? ' disabled' : '') + '>' + (+d.slice(8)) + (d >= t && Rules.awayHit('full', Biz.cache.ownerAway[d]) ? '<i class="flag"></i>' : '') + '</button>';
+        if (d >= t && Rules.awayHit('full', Biz.cache.ownerAway[d])) shut = true;
       }
       $('#alDays').innerHTML = '<div class="row between"><button type="button" class="icon-btn dark" id="lcPrev" aria-label="Previous month"' + (ym <= t.slice(0, 7) ? ' disabled' : '') + '>' + U.icon('chevLeft') + '</button><strong>' + U.monthLabel(ym) + '</strong><button type="button" class="icon-btn dark" id="lcNext" aria-label="Next month">' + U.icon('chev') + '</button></div>' +
         '<div class="cal-head">' + U.DOW.map(function (x) { return '<div>' + x[0] + '</div>'; }).join('') + '</div><div class="cal pick">' + h + '</div>' +
+        (shut ? '<div class="legend"><span><i class="flag"></i>Employer away: no leave</span></div>' : '') +
         '<div class="picked" id="alPicked"><strong>' + esc(Owner.datesText(f)) + '</strong>' + (st.duration === 'full' ? '<span class="small muted">' + (open ? 'Tap the last day' : 'Tap the first day, then the last day') + '</span>' : '') + '</div>';
       $('#lcPrev').addEventListener('click', function () { ym = Rules.addDays(ym + '-01', -1).slice(0, 7); month(); });
       $('#lcNext').addEventListener('click', function () { ym = Rules.addDays(b.to, 1).slice(0, 7); month(); });
@@ -1218,7 +1221,11 @@ window.Staff = (function () {
         });
       };
       // Any day that will be marked uninformed: say which and why, and ask before sending
-      if (check.late || check.full) {
+      if (check.away.length) {
+        f.awayDates = check.away;
+        U.confirmBox('Your employer is not available. Do you still want this leave?', [check.awayText, check.lateText, check.fullText].filter(Boolean)
+          .map(function (t) { return I18N.isHi() && I18N.tr(t) || t; }).join(' '), 'Yes, ask for it', true, 'No').then(function (ok) { if (ok) send(); });
+      } else if (check.late || check.full) {
         U.confirmBox((check.partly ? 'Part of this leave' : 'This leave') + ' will be marked uninformed',
           [check.lateText, check.fullText, 'Are you sure you want to send the request?'].filter(Boolean)
             .map(function (t) { return I18N.isHi() && I18N.tr(t) || t; }).join(' '), 'Send request', true)
@@ -1243,11 +1250,15 @@ window.Staff = (function () {
     var working = cls.days.filter(function (d) { return d.working; });
     if (!working.length) return { canSend: false, html: '<div class="card">The shop is closed on ' + (cls.days.length === 1 ? 'that day' : 'those days') + '. No leave needed.</div>' };
     var closed = cls.days.length - working.length;
+    // Days the owner is away and allows no leave: asked for only with a clear yes, and then cut in their own way
+    var hit = function (d) { return Rules.awayHit(d.part, Biz.cache.ownerAway[d.date]); };
+    var away = working.filter(hit), awayCut = Math.round(away.reduce(function (s, d) { return s + hit(d); }, 0) * Biz.policy().ownerAwayRate * 100) / 100;
+    var rest = function (d) { return hit(d) < (d.part === 'full' ? 1 : 0.5); };
     var days = f.duration === 'half' ? 'Half day' : working.length + ' working day' + (working.length === 1 ? '' : 's') + (closed ? ' (' + closed + ' closed day' + (closed === 1 ? '' : 's') + ' not counted)' : '');
-    var late = working.filter(function (d) { return d.late; });
+    var late = working.filter(function (d) { return d.late && rest(d); });
     // Daily leave limit: days already taken by staff who applied earlier
     var cap = Biz.settings().leaveCap, part = f.duration === 'half' ? f.half : 'full';
-    var full = cap > 0 && taken ? working.filter(function (d) { return Rules.capFull(taken[d.date], cap, part); }) : [];
+    var full = cap > 0 && taken ? working.filter(function (d) { return rest(d) && Rules.capFull(taken[d.date], cap, part); }) : [];
     var html, lateText = '', fullText = '', partly = false;
     var week = Rules.weekOver(f, Biz.cache.myLeaves, me(), Biz.settings(), Biz.closureList(), Biz.policy().weekCap).map(function (w) {
       return '<div class="small row-ic" data-week style="margin-top:4px">' + U.icon('alert') + '<span>' + esc('Offs from ' + U.fmtDay(w.from) + ' to ' + U.fmtDay(w.to) + ': ' + w.offs + ' with this leave, more than the ' + Biz.policy().weekCap + ' allowed. You can still ask: your employer decides.') + '</span></div>';
@@ -1273,7 +1284,13 @@ window.Staff = (function () {
         (dl ? '. Apply before ' + esc(U.fmtWhen(dl, tz)) + ' for it to count as informed.' : '.') + '</span></div>' +
         (cap > 0 && taken ? '<div class="small row-ic" style="margin-top:4px">' + U.icon('users') + '<span>Within the daily leave limit (' + cap + ' staff a day).</span></div>' : '') + week + '</div>';
     }
-    return { canSend: true, n: working.length, late: late.length > 0, lateText: lateText, full: full.length > 0, fullText: fullText, partly: partly, html: html };
+    var awayText = '';
+    if (away.length) {
+      awayText = 'Your employer is away on ' + away.map(function (d) { return U.fmtDay(d.date); }).join(', ') + ', so you cannot take leave then. If you still take it, ' + awayCut + ' day’s pay is cut, even if you have free offs left.';
+      var warn = '<div class="card alert" id="alAway" style="cursor:default"><strong>Your employer is away</strong><div class="small row-ic" style="margin-top:4px">' + U.icon('alert') + '<span>' + esc(awayText) + '</span></div></div>';
+      html = late.length || full.length || working.some(rest) ? warn + html : warn;
+    }
+    return { canSend: true, away: away.map(function (d) { return d.date; }), awayText: awayText, n: working.length, late: late.length > 0, lateText: lateText, full: full.length > 0, fullText: fullText, partly: partly, html: html };
   }
 
   // ================= MY LEAVES =================
@@ -1287,6 +1304,7 @@ window.Staff = (function () {
           '<div class="small muted">' + esc(CATEGORY[l.category] || 'Leave') + ' · applied ' + esc(U.fmtWhen(Biz.ms(l.appliedAt), tz)) + '</div>' +
           (l.reason ? '<div class="small quote">“' + esc(l.reason) + '”</div>' : '') +
           '<div style="margin-top:6px">' + Owner.penaltyBadges(l, v) + '</div>' +
+          ((l.awayDates || []).length && !l.waived && !l.countAs && l.status !== 'cancelled' && l.status !== 'rejected' ? '<div class="small" style="margin-top:6px">You asked for this although your employer is away: ' + Biz.policy().ownerAwayRate + ' day’s pay is cut for each day you take.</div>' : '') +
           (v.over.length && l.status !== 'cancelled' ? '<div class="small" style="margin-top:6px">' + esc(Owner.overText(v)) +
             (l.waived ? ' Your employer allowed it.' : ' It counts as uninformed unless your employer allows it.') + '</div>' : '') +
           (l.ownerNote ? '<div class="small" style="margin-top:6px">' + (l.status === 'rejected' ? 'Reason from your employer: ' : 'Note from your employer: ') + esc(l.ownerNote) + '</div>' : '') +
@@ -1350,6 +1368,44 @@ window.Staff = (function () {
     if (news.length) U.toast(news.length === 1 ? news[0] : news.length + ' answers from your employer: ' + news.join('. '));
   }
 
+  // ================= NOTIFICATIONS =================
+  // Behind the bell: what to know now, then every answer and payslip, newest first. The number on the bell is what came
+  // since they last looked (kept on this phone)
+  function bellKey() { return 'staffkart.bell.' + (Firebase.uid() || '') + '.' + (Biz.ctx().bizId || ''); }
+  function bellAt() { var t = +localStorage.getItem(bellKey()); if (!t) { t = Date.now(); try { localStorage.setItem(bellKey(), t); } catch (e) { /* no room */ } } return t; }
+  function answers() {
+    var c = Biz.cache, out = [], add = function (what, ico, to) {
+      (c[what] || []).forEach(function (x) { var t = answerText(what, x); if (t) out.push({ at: Biz.ms(x.decidedAt) || 0, text: t, note: x.ownerNote || x.reply || '', ico: ico, to: to }); });
+    };
+    add('myLeaves', 'leave', 'staffLeaves'); add('myRequests', 'handCoins', 'staffPayslips'); add('myCorrections', 'edit', 'staffAttendance');
+    return out;
+  }
+  function unseen() {
+    var at = bellAt(), pay = ((me() || {}).settled || []).filter(function (p) { return p.at > at; }).length;
+    return answers().filter(function (x) { return x.at > at; }).length + pay + newsRead().list.length;
+  }
+  function renderNotices() {
+    var app = $('#app'), t = Biz.today(), was = bellAt(), away = Object.keys(Biz.cache.ownerAway).filter(function (d) { return d >= t; }).sort();
+    try { localStorage.setItem(bellKey(), Date.now()); } catch (e) { /* no room */ }
+    app.innerHTML = U.appbar('Notifications', { back: true }) + '<div class="screen"><div id="stNews"></div>' +
+      (away.length ? '<div class="card small" id="ntAway"><strong>Your employer is away</strong>' + away.slice(0, 14).map(function (d) {
+        var o = Biz.cache.ownerAway[d];
+        return '<div class="list-row"><span>' + esc(U.fmtDay(d)) + '</span><span>' + (o.part === 'full' ? '' : '<span>' + (o.part === 'first' ? '1st half' : '2nd half') + '</span> · ') + '<span>' + (o.staffOk ? 'You can take leave' : 'No leave') + '</span></span></div>';
+      }).join('') + '</div>' : '') + '<div id="ntAll"></div></div>';
+    A().wireBar(); newsCards();
+    var draw = function (slips) {
+      var box = $('#ntAll'); if (!box) return;
+      var list = answers().concat((slips || []).map(function (m) {
+        return { at: Biz.ms(m.updatedAt) || 0, text: (m.paidStatus === 'Paid' ? 'Salary paid: ' : 'Payslip ready: ') + A().monthLabel(A().salaryMonthForPayDate(m.payDate)), note: '', ico: 'receipt', to: 'staffPayslips' };
+      })).sort(function (a, b) { return b.at - a.at; }).slice(0, 40);
+      box.innerHTML = list.length ? '<div class="card list">' + list.map(function (x, i) {
+        return U.listBtn('data-nt="' + i + '"', x.ico, esc(x.text), (x.note ? '<span translate="no">' + esc(x.note) + '</span><br>' : '') + (x.at ? '<span>' + esc(U.fmtWhen(x.at, Biz.tz())) + '</span>' : ''), x.at > was ? U.badge('New', 'blue') : '');
+      }).join('') + '</div>' : away.length || $('#stNews').innerHTML ? '' : U.empty('bell', 'Nothing new', 'Answers from your employer and new payslips show here.');
+      $all('[data-nt]', box).forEach(function (b) { b.addEventListener('click', function () { A().go(list[+b.getAttribute('data-nt')].to); }); });
+    };
+    draw(); Biz.myPayslips().then(draw, function () { /* no internet: the answers still show */ });
+  }
+
   // ================= MY ATTENDANCE =================
   // Only the answer for the month on screen is drawn (see the owner's calendar)
   var maToken = 0;
@@ -1393,7 +1449,7 @@ window.Staff = (function () {
     if (fl.missingOut) flags.push('no check-out');
     if (fl.waiting) flags.push('photo waiting for your employer');
     U.openModal(U.fmtDay(day.date), U.kv('Status', day.label || day.status) +
-      (fl.decide ? U.kv('Counts as', 'Waiting for your employer') : day.parts.length ? U.kv('Counts as', day.parts.map(function (p) { return (p.days === 1 ? 'Full day ' : 'Half day ') + p.kind; }).join(' + ')) : '') +
+      (fl.decide ? U.kv('Counts as', 'Waiting for your employer') : day.parts.length ? U.kv('Counts as', Owner.partsText(day)) : '') +
       (flags.length ? U.kv('Flags', flags.map(function (x) { return I18N.isHi() && I18N.tr(x) || x; }).join(', ')) : '') + line('In', att.checkIn) + line('Out', att.checkOut) +
       (att.checkOut && att.checkOut.left ? '<div class="small" translate="no" style="margin-top:6px">' + esc(Owner.leftText(att.checkOut)) + '</div>' : '') +
       (att.ownerNote ? '<div class="small muted" style="margin-top:6px">Employer’s note: ' + esc(att.ownerNote) + '</div>' : '') +
@@ -1482,13 +1538,17 @@ window.Staff = (function () {
         '<div class="hint" style="margin-top:8px">Earned against your monthly target and paid ' + cycle + ', once you have worked a full year. Leaving without proper notice and handover means what is still unpaid is not paid. This adds up the payslips shared with you.</div></div>' : '';
       var at = Math.min(slipAt, Math.max(0, list.length - 1)), m = list[at], state = function (x) { return x.withheld ? 'Withheld' : x.paidStatus === 'Paid' ? 'Paid' : x.paidStatus === 'Partially paid' ? 'Partially paid' : 'Not paid yet'; };
       var month = function (x) { return A().monthLabel(A().salaryMonthForPayDate(x.payDate)); }, name = (me() && me().name) || Firebase.displayName();
-      $('#psList').innerHTML = (m ? '<div data-slip="' + at + '">' + A().slipHTML(name, bizName(), m, state(m), A().drawn('my' + m.payDate) ? '' : ' print') +
-          '<button class="btn secondary" data-pdf>' + U.icon('download') + 'Payslip PDF</button>' + asksAbout('slip', m.payDate) +
+      // A browser cannot stop screenshots as the phone app does, so without the download only the total shows there
+      var get = Biz.canDownload(), full = get || !Billing.shown();
+      $('#psList').innerHTML = (m ? '<div data-slip="' + at + '">' + (full ? A().slipHTML(name, bizName(), m, state(m), A().drawn('my' + m.payDate) ? '' : ' print')
+            : '<div class="card" id="psShort">' + U.kv(month(m), U.money(m.withheld ? 0 : m.netPay || 0)) + U.kv('Status', state(m)) + '<p class="hint">Open the StaffKart app on your phone to see the full payslip.</p></div>') +
+          '<button class="btn secondary" data-pdf' + (get ? '' : ' disabled aria-describedby="psWhy"') + '>' + U.icon(get ? 'download' : 'lock') + 'Download payslip</button>' +
+          (get ? '' : '<p class="hint" id="psWhy">' + (Billing.shown() ? 'Your employer’s plan does not include downloading payslips. Ask your employer about it.' : 'Downloading payslips is not turned on for your shop. Ask your employer about it.') + '</p>') + asksAbout('slip', m.payDate) +
           (askWaiting('slip', m.payDate) ? '' : '<button class="btn ghost" id="psQ" style="margin-top:10px">' + U.icon('info') + 'Ask about this payslip</button>') + '</div>' : U.empty('receipt', 'No payslips shared yet', 'They appear here when your employer saves your salary.')) +
         (list.length > 1 ? '<h2 class="section">Your payslips</h2><div class="card pay-list" style="padding:4px 16px">' + list.map(function (x, i) {
           return '<button class="pay-main" data-ps="' + i + '" aria-pressed="' + (i === at) + '"><span class="pay-in"><b>' + esc(month(x)) + '</b><span class="small muted">' + state(x) + '</span></span><span class="pay-amt"><b>' + esc(U.money(x.withheld ? 0 : x.netPay || 0)) + '</b></span>' + U.chev() + '</button>';
         }).join('') + '</div>' : '') + '<div style="height:14px"></div>' + advanceCard() + head;
-      if (m) $('[data-pdf]').addEventListener('click', function () { A().payslipPDF({ name: name }, m); });
+      if (m) $('[data-pdf]').addEventListener('click', function () { if (Biz.canDownload()) A().payslipPDF({ name: name }, m); });
       if ($('#psQ')) $('#psQ').addEventListener('click', function () { askSlipModal(m); });
       $all('[data-ps]').forEach(function (b) { b.addEventListener('click', function () { slipAt = +b.getAttribute('data-ps'); renderPayslips(); window.scrollTo(0, 0); }); });
       wireRequests($('#psList'));
@@ -1808,7 +1868,7 @@ window.Staff = (function () {
     });
   }
 
-  return {
+  return { unseen: unseen, renderNotices: renderNotices,
     renderChooseBiz: renderChooseBiz, renderHome: renderHome, renderMyLeaves: renderMyLeaves,
     renderMyAttendance: renderMyAttendance, renderPayslips: renderPayslips, renderSettings: renderSettings, renderDetails: renderDetails,
     remind: remind, remindModal: remindModal, rulesModal: rulesModal, readFile: readFile, watchDecisions: watchDecisions, checkLeave: checkLeave, punch: punch, leaveClosed: leaveClosed, noticeGate: noticeGate,

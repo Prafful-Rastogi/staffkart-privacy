@@ -981,3 +981,27 @@ body.has-nav .jb-lift { padding-bottom: calc(var(--nav-h) + var(--safe-bottom) +
 .wide .day .appbar { background: var(--blue); } .wide .day.end .appbar { background: #0A7A42; } .wide .day.cut .appbar { background: var(--ink); }
 .wide #lvAsk .save-bar { bottom: 0; }
 .wide .dr-plan[aria-current] { box-shadow: 0 0 0 2px #fff; }
+
+/* ---------- how a leave counts, who else is away, notifications, figures ---------- */
+.counts { display: grid; gap: 8px; margin-top: 10px; }
+.counts > div { padding: 10px 12px; border-radius: 13px; }
+.counts .good { background: var(--green-t); } .counts .bad { background: var(--red-t); }
+.sched { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.sched .cal, .sched .cal-head { margin-left: 0; margin-right: 0; }
+.sched .cal .d { position: relative; display: grid; place-items: center; cursor: default; }
+.sched .cal .d.sel { color: #fff; background: var(--blue); }
+.sched i.away { position: absolute; top: -3px; right: -1px; min-width: 18px; padding: 0 4px; font: 600 12px/18px var(--head); text-align: center; color: #fff; background: var(--red-ink); border-radius: 9px; }
+.sch-row { display: grid; grid-template-columns: 92px 1fr; gap: 8px; margin-top: 8px; font-size: 14.5px; }
+.nm2 { display: block; } .good.row-ic { color: var(--green); }
+.opts.one { grid-template-columns: 1fr; }
+.more-opts { margin: 0 0 14px; } .more-opts summary { display: flex; justify-content: space-between; align-items: center; min-height: 44px; font-size: 14.5px; font-weight: 600; color: var(--blue-d); cursor: pointer; }
+.sec .link { min-height: 44px; border: 0; background: none; font-size: 14.5px; }
+.in-wrap { overflow-x: auto; margin: 0 -4px; } .in-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.in-table th, .in-table td { padding: 8px 4px; text-align: right; border-top: 1px solid var(--line); } .in-table thead th { font-size: 12.5px; font-weight: 500; color: var(--muted); border-top: 0; }
+.in-table th:first-child { text-align: left; } .in-table .link { min-height: 36px; padding: 0; border: 0; background: none; text-align: left; font: inherit; font-weight: 600; }
+.in-month { display: grid; grid-template-columns: 76px 1fr 74px; gap: 10px; align-items: center; padding: 6px 0; }
+.in-month i { display: block; height: 8px; margin: 3px 0; border-radius: 4px; } i.late { background: #D98A1F; } i.off { background: var(--blue); }
+.legend .k { display: inline-block; width: 12px; height: 8px; border-radius: 4px; }
+.plan .has { grid-column: 1 / -1; display: grid; gap: 3px; margin-top: 4px; font-size: 14px; } .plan .has > span { display: flex; gap: 7px; align-items: center; } .plan .has .ic { flex: none; width: 16px; height: 16px; color: var(--green); }
+.plan .has .n { color: var(--muted); } .plan .has .n .ic { color: var(--muted); } .plan .vn { font-size: 14.5px; color: var(--blue-d); }
+.variant { margin: 14px 0 0; padding: 10px 14px 14px; border: 1px solid var(--line); border-radius: 14px; } .variant legend { padding: 0 6px; font-size: 13.5px; color: var(--muted); }

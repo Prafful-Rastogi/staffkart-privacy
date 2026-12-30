@@ -147,9 +147,9 @@ window.UI = (function () {
     var left = opts.back ? '<button class="icon-btn" data-act="back" aria-label="Back">' + icon('back') + '</button>'
       : opts.logo ? '<img class="appbar-logo" src="icons/logo-mark.svg" alt="" />' : '';
     // The owner's main screens: the menu on the left, and a bell with how many requests wait for an answer
-    var side = !opts.back && window.Biz && Biz.ctx().role, owner = side === 'owner' && !opts.menu, n = owner ? Owner.waiting().length : 0;
+    var side = !opts.back && window.Biz && Biz.ctx().role, owner = side === 'owner' && !opts.menu, has = owner || (side === 'staff' && !opts.menu), n = owner ? Owner.waiting().length : has ? Staff.unseen() : 0;
     if (opts.menu || side === 'owner' || side === 'staff') left = MENU;
-    var bell = owner ? '<button class="icon-btn bell" data-act="bell" aria-label="' + n + ' waiting for your answer">' + icon('bell') + count(n) + '</button>' : '';
+    var bell = has ? '<button class="icon-btn bell" data-act="bell" aria-label="' + (owner ? n + ' waiting for your answer' : 'Notifications') + '">' + icon('bell') + count(n) + '</button>' : '';
     // Main screens (no back arrow) show the person's initials at the top right: their Profile
     var who = !opts.back && opts.me !== false && window.Firebase && Firebase.isSignedIn() && (Firebase.displayName() || Firebase.email());
     return '<div class="appbar' + (opts.back ? ' has-back' : '') + '">' + left + '<div class="tt"><h1' + (opts.hello ? ' class="hello"' : '') + '>' + esc(title) + '</h1>' + (opts.sub ? '<div class="sub" translate="no">' + esc(opts.sub) + '</div>' : '') + '</div>' +

@@ -24,7 +24,9 @@
  *   - Shop closed (weekly closed day or owner-marked closure) -> nothing counted.
  *   - Fixed weekly off (optional, per staff) -> an informed off, no application needed.
  *   - Late arrival -> a flag; where the owner turned the late rule on (settings.lateRule), every so many
- *     lates in a calendar month make that day an informed half day (markLate).
+ *     lates in a calendar month make the first of those days an informed half day (markLate).
+ *   - The owner is away and staff may not take leave: a leave asked for all the same, after a warning, is of the
+ *     kind 'away': its own cut (policy.ownerAwayRate), instead of the informed or uninformed one.
  *   - Never checked out -> the owner decides (flags.decide); until then nothing is cut.
  *   - Leaving early -> absent before the middle of the assigned hours, a half day before their end (dayMarks).
  *   - The owner's correction for a day always wins.
@@ -44,6 +46,26 @@
   // These hold until an admin saves others in the app (config/plans). Once plans are on sale the stores' prices show.
   var PRICES = { basic: { m: 149, y: 1490 }, plus: { m: 199, y: 1990 }, team: { m: 499, y: 4990 }, grow: { m: 999, y: 9990 },
     max: { m: 1999, y: 19990 }, extra: 20, gst: false };
+  // What a plan can have on top of what every plan has; the admin ticks them for each plan (config/plans). Labels: Owner.PLUS
+  var FEATURES = ['slips', 'team', 'person'];
+  // Every plan on offer, from config/plans: each size as it always was (v ''), and the admin's variations of it, with their own
+  // name, price and features. Nothing ticked yet = all of them. A plan keeps the features it had when it was bought or given
+  function packages(prices) {
+    var p = Object.assign({}, PRICES, prices), out = [], known = function (l) { return FEATURES.filter(function (f) { return l.indexOf(f) >= 0; }); };
+    var fair = function (n) { return typeof n === 'number' && n >= 1 && n % 1 === 0; };
+    Object.keys(PLANS).forEach(function (t) {
+      if (!PRICES[t]) return;
+      var has = (p.has || {})[t];
+      out.push({ tier: t, v: '', name: '', m: p[t].m, y: p[t].y, has: Array.isArray(has) ? known(has) : FEATURES.slice() });
+      (Array.isArray(p.more) ? p.more : []).forEach(function (x) {
+        if (x && x.tier === t && /^[a-z0-9]{1,12}$/.test(x.v) && fair(x.m) && fair(x.y)) out.push({ tier: t, v: x.v, name: String(x.name || ''), m: x.m, y: x.y, has: known(Array.isArray(x.has) ? x.has : []) });
+      });
+    });
+    return out;
+  }
+  function packageOf(prices, tier, v) { return packages(prices).filter(function (x) { return x.tier === tier && x.v === (v || ''); })[0] || null; }
+  // plan.has is missing on plans from before there was a choice: they have everything
+  function planHas(plan, f) { return !!plan && (!Array.isArray(plan.has) || plan.has.indexOf(f) >= 0); }
   function planRank(tier) { return Math.max(0, Object.keys(PLANS).indexOf(tier)); }
   // The plan in force now; expiresMs null = it never ends
   function planTier(tier, expiresMs, nowMs) { return planRank(tier) && (expiresMs == null || expiresMs > nowMs) ? tier : 'free'; }
@@ -80,8 +102,10 @@
     present: { label: 'Present', parts: [] },
     half_informed: { label: 'Half day (informed)', parts: [{ kind: 'informed', days: 0.5 }] },
     half_uninformed: { label: 'Half day (uninformed)', parts: [{ kind: 'uninformed', days: 0.5 }] },
+    half_away: { label: 'Half day (owner away)', parts: [{ kind: 'away', days: 0.5 }] },
     leave_informed: { label: 'Leave (informed)', parts: [{ kind: 'informed', days: 1 }] },
     leave_uninformed: { label: 'Leave (uninformed)', parts: [{ kind: 'uninformed', days: 1 }] },
+    leave_away: { label: 'Leave (owner away)', parts: [{ kind: 'away', days: 1 }] },
     off: { label: 'Day off (not counted)', parts: [] }
   };
 
@@ -318,14 +342,34 @@
    * ctx = {
    *   staff: { joiningDate, lastWorkingDay, status, shiftStart, shiftEnd, weekOffDay, attendanceFrom, pausedFrom, pauses: [{ from, to }] },
    *   settings, closures,
-   *   applications: [{ id, from, to, duration, half, status, appliedAt(ms), waived, lateDates, capDates }],
+   *   applications: [{ id, from, to, duration, half, status, appliedAt(ms), waived, countAs ('uninformed': the owner's choice), lateDates, capDates, awayDates }],
    *   attendance: { 'YYYY-MM-DD': { inAt(ms), outAt(ms), ownerStatus, ownerNote } },
+   *   ownerAway: { 'YYYY-MM-DD': { part: 'full'|'first'|'second', staffOk } },   // the owner's own leave
    *   manualLeaves: [{ date, type: 'informed'|'uninformed', duration: 'full'|'half' }],  // v1.9 log
    *   nowMs
    * }
    * Returns { date, status, parts: [{ kind, days }], flags, source, label, tracked }
    *   status: na | closed | off | present | half | leave | absent | pending | upcoming
    */
+  // How much of a leave falls on a day the owner is away and staff may not take leave. Only where the person was
+  // warned and still asked (awayDates), and while the owner's leave stands
+  function awayPart(a, iso, ownerAway) {
+    if (a.app.waived || a.app.countAs || a.app.status === 'rejected' || (a.app.awayDates || []).indexOf(iso) < 0) return 0;
+    return awayHit(a.part, (ownerAway || {})[iso]);
+  }
+  // How much of a day (part: full, first, second) falls in an absence of the owner on which staff may not be away
+  function awayHit(part, o) {
+    if (!o || o.staffOk) return 0;
+    if (part === 'full') return o.part === 'full' ? 1 : 0.5;
+    return o.part === 'full' || o.part === part ? 0.5 : 0;
+  }
+  // The days of a leave as parts of a day
+  function leaveCut(a, days) {
+    var away = Math.min(days, a.awayDays || 0), out = [];
+    if (away) out.push({ kind: 'away', days: away });
+    if (days > away) out.push({ kind: a.penalty ? 'uninformed' : 'informed', days: days - away });
+    return out;
+  }
   function prepare(ctx) {
     if (ctx.__prepared) return ctx;
     var s = settingsOf(ctx.settings);
@@ -345,9 +389,10 @@
         if (!d.working) return;
         var late = fixed ? fixed.indexOf(d.date) >= 0 : d.late;
         var over = capped.indexOf(d.date) >= 0;
-        (byDate[d.date] = byDate[d.date] || []).push({ app: a, part: d.part, late: late, over: over, penalty: (late || over) && !a.waived, deadline: d.deadline });
+        (byDate[d.date] = byDate[d.date] || []).push({ app: a, part: d.part, late: late, over: over, penalty: a.countAs === 'uninformed' || ((late || over) && !a.waived), deadline: d.deadline });
       });
     });
+    Object.keys(byDate).forEach(function (iso) { byDate[iso].forEach(function (a) { a.awayDays = awayPart(a, iso, ctx.ownerAway); }); });
     var manual = {};
     (ctx.manualLeaves || []).forEach(function (l) { if (l && l.date) (manual[l.date] = manual[l.date] || []).push(l); });
     return {
@@ -426,7 +471,7 @@
     var apps = ctx.appsByDate[iso] || [];
     var active = apps.filter(function (a) { return a.app.status !== 'rejected'; });
     var rejected = apps.filter(function (a) { return a.app.status === 'rejected'; });
-    var kindOf = function (a) { return a.penalty ? 'uninformed' : 'informed'; };
+    var take = function (a, days) { day.parts = day.parts.concat(leaveCut(a, days)); };
     if (active.length) day.leaveId = active[0].app.id; else if (rejected.length) day.leaveId = rejected[0].app.id;
     var firstHalfOff = active.some(function (a) { return a.part === 'first'; });
     var secondHalfOff = active.some(function (a) { return a.part === 'second'; });
@@ -489,7 +534,7 @@
       var half = active.filter(function (a) { return a.part !== 'full'; })[0];
       var whole = active.filter(function (a) { return a.part === 'full'; })[0];
       var weekOff = staff.weekOffDay != null && staff.weekOffDay !== '' && +staff.weekOffDay === weekday(iso);
-      if (half) day.parts.push({ kind: kindOf(half), days: 0.5 });
+      if (half) take(half, 0.5);
       if (tracked && !(firstHalfOff && secondHalfOff)) {
         var m = dayMarks(iso, inAt, sh, half ? half.part : null, s.tzOffsetMin, outAt && att.shift && !att.shift.fixed);
         day.halfAt = m.halfAt; day.fullAt = m.fullAt; day.halfFrom = m.halfFrom; day.fullFrom = m.fullFrom;
@@ -497,7 +542,7 @@
       }
       if (day.cut) {
         // someone who was off anyway loses no more than that day off
-        day.parts.push({ kind: whole ? kindOf(whole) : weekOff ? 'informed' : 'uninformed', days: day.cut });
+        if (whole) take(whole, day.cut); else day.parts.push({ kind: weekOff ? 'informed' : 'uninformed', days: day.cut });
         if (half) return mark(day, 'leave', 'Half day leave, left early');
         if (day.cut === 0.5) return mark(day, 'half', 'Half day, left early');
         return mark(day, whole || weekOff ? 'leave' : 'absent', 'Absent, left early');
@@ -513,11 +558,11 @@
 
     if (active.length) {
       var full = active.filter(function (a) { return a.part === 'full'; })[0];
-      if (full) { day.parts.push({ kind: kindOf(full), days: 1 }); return mark(day, 'leave', full.over && full.penalty ? 'Leave, over the daily limit' : 'Leave'); }
-      day.parts.push({ kind: kindOf(active[0]), days: 0.5 });
+      if (full) { take(full, 1); return mark(day, 'leave', full.over && full.penalty ? 'Leave, over the daily limit' : 'Leave'); }
+      take(active[0], 0.5);
       // Both halves applied for, one by one: a whole day's leave
       var other = active.filter(function (a) { return a.part !== active[0].part; })[0];
-      if (other) { day.parts.push({ kind: kindOf(other), days: 0.5 }); return mark(day, 'leave', 'Leave'); }
+      if (other) { take(other, 0.5); return mark(day, 'leave', 'Leave'); }
       if (!tracked) return mark(day, 'half', 'Half day leave');
       // Applied for half a day but did not come at all: the other half is uninformed
       day.parts.push({ kind: 'uninformed', days: 0.5 });
@@ -532,33 +577,51 @@
   function mark(day, status, label) { day.status = status; day.label = label; return day; }
 
   /*
-   * The late rule, day after day in order. run: { month, n, all }: the lates so far this calendar month, n since
-   * the last half day. Only a day that counts as worked in full is counted: a leave, a half day, a weekly off they
-   * worked, a day the owner set (Present excuses it) or has yet to decide is not, so no day is ever cut twice.
-   * Sets day.lateNo and day.lateOf ("late 2 of 3"), day.lateAll, and on the last one day.lateHalf.
+   * The late rule, day after day in order. run: { month, all, group }: the lates so far this calendar month, and the
+   * days late since the last half day. Only a day that counts as worked in full is counted: a leave, a half day, a
+   * weekly off they worked, a day the owner set (Present excuses it) or has yet to decide is not, so no day is ever
+   * cut twice.
+   * Sets day.lateNo and day.lateOf ("late 2 of 3") and day.lateAll. The last one also gets day.lateDone and
+   * day.lateFor: the day that became the half day (day.lateHalf), which is the first of them, so that nobody comes
+   * later still because "today is a half day anyway". A first day whose salary was saved by then is passed over.
    */
   function markLate(day, ctx, run) {
     var ym = day.date.slice(0, 7), rule = lateRuleOn(ctx.s, day.date), off = ctx.staff.weekOffDay;
-    if (run.month !== ym || !rule) { run.month = ym; run.n = run.all = 0; }
+    if (run.month !== ym || !rule) { run.month = ym; run.all = 0; run.group = []; }
     if (!rule || !day.flags.lateMin || !day.tracked || day.source !== 'auto' || day.status !== 'present' || day.parts.length || day.flags.decide) return;
     if (off != null && off !== '' && +off === weekday(day.date)) return;
-    day.lateNo = ++run.n; day.lateOf = rule.n; day.lateAll = ++run.all;
-    if (run.n < rule.n) return;
-    run.n = 0; day.lateNo = rule.n; day.lateHalf = true;
-    day.parts.push({ kind: 'informed', days: 0.5 });
-    mark(day, 'half', 'Half day, late too often');
+    run.group.push(day);
+    day.lateNo = run.group.length; day.lateOf = rule.n; day.lateAll = ++run.all;
+    if (run.group.length < rule.n) return;
+    // ponytail: a salary deleted and worked out again after a later one was saved can move the half day; keep the
+    // chosen day in the database if that ever happens to someone
+    var paid = function (d) { return (ctx.staff.settled || []).some(function (p) { return p.from <= d.date && p.to >= d.date && p.at < day.inAt; }); };
+    var half = run.group.filter(function (d) { return !paid(d); })[0] || run.group[0];
+    run.group = []; day.lateNo = rule.n; day.lateDone = true; day.lateFor = half.date;
+    half.lateHalf = true;
+    half.parts.push({ kind: 'informed', days: 0.5 });
+    mark(half, 'half', 'Half day, late too often');
+  }
+
+  // The last day whose attendance the late rule needs for a range that ends on `to`: a later late in the same month
+  // can make an earlier day the half day
+  function lateUntil(settings, to) {
+    if (!settingsOf(settings).lateRule.some(function (r) { return r.n && r.from <= to; })) return to;
+    var p = to.split('-'); return isoOfUTC(Date.UTC(+p[0], +p[1], 0));
   }
 
   /*
    * Evaluate an inclusive date range for one staff member and total it up in the
-   * shape the salary calculation already takes (full/half counts per kind).
-   * A range that starts inside a month needs the attendance from the 1st as well, for the late rule.
+   * shape the salary calculation already takes (full/half counts per kind; awayFull and awayHalf only when there are any).
+   * The late rule needs the attendance of the whole of the first and the last month as well.
    */
   function evaluateRange(from, to, ctx0) {
     var ctx = prepare(ctx0);
-    var days = [], run = {}, d, g;
-    if (ctx.s.lateRule.length) for (d = from.slice(0, 8) + '01'; d < from; d = addDays(d, 1)) if ((ctx.attendance[d] || {}).inAt) markLate(evaluateDay(d, ctx), ctx, run);
+    var days = [], run = {}, d, g, end = lateUntil(ctx.s, to);
+    var beside = function (a, b) { for (var x = a; x < b; x = addDays(x, 1)) if ((ctx.attendance[x] || {}).inAt) markLate(evaluateDay(x, ctx), ctx, run); };
+    if (ctx.s.lateRule.length) beside(from.slice(0, 8) + '01', from);
     for (d = from, g = 0; d <= to && g < 400; d = addDays(d, 1), g++) { var x = evaluateDay(d, ctx); markLate(x, ctx, run); days.push(x); }
+    if (end > to) beside(addDays(to, 1), addDays(end, 1));
     var c = { informedFull: 0, informedHalf: 0, uninformedFull: 0, uninformedHalf: 0 };
     var stats = { present: 0, leave: 0, half: 0, absent: 0, closed: 0, off: 0, pending: 0, upcoming: 0, na: 0, late: 0, lateHalf: 0, earlyExit: 0, missingOut: 0, waiting: 0, decide: 0 };
     days.forEach(function (day) {
@@ -569,11 +632,41 @@
       if (day.flags.missingOut) stats.missingOut++;
       if (day.flags.waiting) stats.waiting++;
       if (day.flags.decide) stats.decide++;
-      day.parts.forEach(function (p) { c[p.kind + (p.days === 1 ? 'Full' : 'Half')] += 1; });
+      day.parts.forEach(function (p) { var k = p.kind + (p.days === 1 ? 'Full' : 'Half'); c[k] = (c[k] || 0) + 1; });
     });
     var informedDays = c.informedFull + c.informedHalf * 0.5;
     var uninformedDays = c.uninformedFull + c.uninformedHalf * 0.5;
-    return { days: days, counts: c, stats: stats, informedDays: informedDays, uninformedDays: uninformedDays, totalLeaveDays: informedDays + uninformedDays };
+    var awayDays = (c.awayFull || 0) + (c.awayHalf || 0) * 0.5;
+    return { days: days, counts: c, stats: stats, informedDays: informedDays, uninformedDays: uninformedDays, awayDays: awayDays, totalLeaveDays: informedDays + uninformedDays + awayDays };
+  }
+
+  // One request, day by day, as it counts: [{ date, kind, days, why }]. why: 'away', 'late', 'full' (daily limit),
+  // 'set' (the owner chose it) or 'ok'
+  function leaveAs(app, ctx0) {
+    var by = prepare(Object.assign({}, ctx0, { applications: [app] })).appsByDate, out = [];
+    Object.keys(by).sort().forEach(function (iso) {
+      by[iso].forEach(function (a) {
+        leaveCut(a, a.part === 'full' ? 1 : 0.5).forEach(function (p) {
+          out.push({ date: iso, kind: p.kind, days: p.days, why: p.kind === 'away' ? 'away' : app.countAs || app.waived ? 'set' : a.late ? 'late' : a.over ? 'full' : 'ok' });
+        });
+      });
+    });
+    return out;
+  }
+
+  /*
+   * What staying away on a day counts as by the rule book: { status (an OVERRIDES key), why }. days: 1 or 0.5.
+   * why: 'away', 'set' (the owner chose it), 'late' (applied too late), 'full' (daily limit), 'rejected', 'none' (no leave asked), 'off' or 'ok'
+   */
+  function byRuleBook(iso, days, ctx0) {
+    var ctx = prepare(ctx0), off = ctx.staff.weekOffDay, apps = ctx.appsByDate[iso] || [];
+    var a = apps.filter(function (x) { return x.app.status !== 'rejected'; })[0], kind, why;
+    if (a) {
+      kind = a.awayDays ? 'away' : a.penalty ? 'uninformed' : 'informed';
+      why = a.awayDays ? 'away' : a.app.countAs || a.app.waived ? 'set' : !a.penalty ? 'ok' : a.late ? 'late' : 'full';
+    } else if (off != null && off !== '' && +off === weekday(iso)) { kind = 'informed'; why = 'off'; }
+    else { kind = 'uninformed'; why = apps.length ? 'rejected' : 'none'; }
+    return { status: (days === 1 ? 'leave_' : 'half_') + kind, why: why };
   }
 
   // ---------- what people type: names, mobile numbers, emails ----------
@@ -642,11 +735,11 @@
   return {
     photoDays: photoDays,
     checkName: checkName, checkBusinessName: checkBusinessName, checkPhone: checkPhone, checkEmail: checkEmail,
-    DEFAULTS: DEFAULTS, OVERRIDES: OVERRIDES, PLANS: PLANS, PRICES: PRICES, planRank: planRank, planTier: planTier, planBlocks: planBlocks,
+    DEFAULTS: DEFAULTS, OVERRIDES: OVERRIDES, PLANS: PLANS, PRICES: PRICES, FEATURES: FEATURES, packages: packages, packageOf: packageOf, planHas: planHas, planRank: planRank, planTier: planTier, planBlocks: planBlocks,
     settingsOf: settingsOf, lateRuleOn: lateRuleOn, graceOn: graceOn, withLateRule: withLateRule, hmToMin: hmToMin, minToHM: minToHM, addDays: addDays, weekday: weekday,
     daysBetween: daysBetween, localDateOf: localDateOf, localMinOf: localMinOf, atLocal: atLocal,
     shiftOf: shiftOf, partStartMs: partStartMs, noticeDeadline: noticeDeadline,
     leaveParts: leaveParts, classifyLeave: classifyLeave, capRanking: capRanking, capFull: capFull, weekOver: weekOver,
-    evaluateDay: evaluateDay, evaluateRange: evaluateRange, reminders: reminders
+    evaluateDay: evaluateDay, evaluateRange: evaluateRange, lateUntil: lateUntil, byRuleBook: byRuleBook, leaveAs: leaveAs, awayHit: awayHit, reminders: reminders
   };
 });

@@ -507,7 +507,7 @@ window.Firebase = (function () {
       });
       await del(photos);
       var rest = [];
-      for (var name of ['stores', 'closures', 'corrections', 'staffRequests', 'members', 'leaves', 'leaveDays', 'devices']) {
+      for (var name of ['stores', 'closures', 'ownerAway', 'corrections', 'staffRequests', 'members', 'leaves', 'leaveDays', 'devices']) {
         rest = rest.concat((await refsOf(F.collection(db, base + name))).map(function (x) { return x.ref; }));
       }
       await del(rest.concat(att.map(function (x) { return x.ref; }), staff.map(function (x) { return x.ref; }), [F.doc(db, base + 'rulebook/current')]));

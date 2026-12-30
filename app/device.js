@@ -396,7 +396,14 @@ window.Device = (function () {
   // Checking in needs the phone app: a browser's location is easy to make up. (The tests run the phone's screens in a browser)
   function canPunch() { return native() || (!!window.__EMULATOR__ && !window.__TEST_WEB__); }
 
-  return {
+  // No screenshots and no preview among recent apps while someone's pay shows. Android app only: a browser has no such thing
+  var guarded = false;
+  function secure(on) {
+    var p = plugin('ScreenGuard'); on = !!on;
+    if (!p || on === guarded) return;
+    guarded = on; p.set({ on: on }).catch(function () { guarded = !on; });
+  }
+  return { secure: secure,
     canPunch: canPunch, native: native, platform: platform, distanceM: distanceM, getPosition: getPosition, roughPosition: roughPosition, shopWifi: shopWifi, wifiNear: wifiNear, hasWifi: hasWifi, wifiOff: wifiOff, checkPremises: checkPremises,
     fmtM: fmtM, MAX_ACCURACY_M: MAX_ACCURACY_M, capturePhoto: capturePhoto, alertBuzz: alertBuzz, joy: joy, openSound: openSound, soundOn: soundOn, setSound: setSound,
     reminderState: reminderState, allowExact: allowExact, setReminders: setReminders, notify: notify, onReminderTap: onReminderTap,

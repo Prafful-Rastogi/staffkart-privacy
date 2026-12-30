@@ -25,7 +25,8 @@ window.Billing = (function () {
   var DOWN = 'Could not reach the payment service. Nothing was charged. Check your internet and try again.';
   // o: { tier, per: 'month' or 'year' }. Returns { ok, message }
   async function payWeb(o) {
-    var r = await Biz.service('/pay/start', { tier: o.tier, per: o.per }), money = function (n) { return UI.money(n); };
+    var r = await Biz.service('/pay/start', Object.assign({ tier: o.tier, per: o.per }, o.v ? { v: o.v } : {})), money = function (n) { return UI.money(n); };
+    if (r.why === 'gone') return { ok: false, message: 'This plan is no longer offered. Open Plans again to see what is.' };
     if (r.why === 'have') return { ok: false, message: 'You already have this plan.' };
     if (r.why === 'given') return { ok: false, message: 'You already have this plan or a bigger one until it ends. Nothing was charged.' };
     if (r.why === 'wait') return { ok: false, message: 'A payment for your plan is still being confirmed. Nothing new was charged. Try again in an hour.' };
@@ -40,7 +41,7 @@ window.Billing = (function () {
     try { await razorpay(); } catch (e) { return { ok: false, message: DOWN }; }
     var b = Biz.cache.biz || {};
     var paid = await new Promise(function (done) {
-      new Razorpay({ key: r.key, subscription_id: r.id, name: 'StaffKart', description: Biz.planName(o.tier), prefill: { name: b.ownerName || '', email: b.ownerEmail || '', contact: b.ownerPhone || '' },
+      new Razorpay({ key: r.key, subscription_id: r.id, name: 'StaffKart', description: Biz.packName(o.tier, o.name), prefill: { name: b.ownerName || '', email: b.ownerEmail || '', contact: b.ownerPhone || '' },
         handler: function () { done(true); }, modal: { ondismiss: function () { done(false); } } }).open();
     });
     // The window can also close, or show an error, after the money was taken: look once then as well.

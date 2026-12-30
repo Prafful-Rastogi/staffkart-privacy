@@ -175,6 +175,7 @@
    * input = {
    *   monthlySalary, workedDays (default 30),
    *   informedDays, uninformedDays,          // leave in DAYS (half = 0.5)
+   *   awayDays,                              // leave taken although the owner was away
    *   applyBonus (default true),             // unused-leave reward on/off (off for partial months)
    *   advanceBroughtForward, advanceTakenThisMonth, advanceAdjustThisMonth,
    *   isExit (bool), noticeProper (bool)     // exit settlement / Section 10
@@ -188,6 +189,7 @@
     var unusedRate = p.unusedRate != null ? num(p.unusedRate) : 1;        // reward × per unused off
     var overLimitRate = p.overLimitRate != null ? num(p.overLimitRate) : 1; // cut × per informed off over quota
     var uninformedRate = p.uninformedRate != null ? num(p.uninformedRate) : 2; // cut × per uninformed day
+    var awayRate = p.ownerAwayRate != null ? num(p.ownerAwayRate) : 1.5; // cut × per leave day taken while the owner is away
     var cutStart = p.offsCutStart != null ? num(p.offsCutStart) : OFFS_CUT_START;
     var goneAt = p.offsGoneAt != null ? num(p.offsGoneAt) : OFFS_GONE_AT;
 
@@ -196,7 +198,9 @@
     var workedDays = input.workedDays == null ? BASE_DAYS : num(input.workedDays);
     var informed = Math.max(0, num(input.informedDays));
     var uninformed = Math.max(0, num(input.uninformedDays));
-    var totalOffs = round2(informed + uninformed);
+    var away = Math.max(0, num(input.awayDays));
+    var totalOffs = round2(informed + uninformed); // what the free offs are used up by
+    var allOffs = round2(totalOffs + away);        // what the rewards look at: a leave is a leave
     var applyBonus = input.applyBonus !== false;
 
     var baseSalary = round2(perDay * workedDays);
@@ -204,11 +208,11 @@
     // --- Unused / no-leave bonus (based on total offs) ---
     var unusedBonus = 0, bonusType = 'none';
     if (applyBonus) {
-      if (totalOffs === 0) {
+      if (allOffs === 0) {
         unusedBonus = round2(perDay * quota * noLeaveMult); // no-leave reward
         bonusType = 'double';
-      } else if (totalOffs < quota) {
-        unusedBonus = round2(perDay * (quota - totalOffs) * unusedRate); // unused reward
+      } else if (allOffs < quota) {
+        unusedBonus = round2(perDay * (quota - allOffs) * unusedRate); // unused reward
         bonusType = 'single';
       }
     }
@@ -220,6 +224,9 @@
 
     // --- Uninformed penalty: per-day × uninformedRate per uninformed day ---
     var uninformedPenalty = round2(uninformed * uninformedRate * perDay);
+
+    // --- Leave taken although the owner was away: its own cut, always, and nothing else for that day ---
+    var awayCut = round2(away * awayRate * perDay);
 
     // --- Advances ---
     var bf = num(input.advanceBroughtForward);
@@ -235,7 +242,7 @@
 
     // --- Totals ---
     var grossEarned = round2(baseSalary + unusedBonus + variablePayout);
-    var totalDeductions = round2(informedExtraCut + uninformedPenalty + adjust);
+    var totalDeductions = round2(informedExtraCut + uninformedPenalty + awayCut + adjust);
     var netPay = round2(grossEarned - totalDeductions);
 
     // --- Section 10: withhold on improper exit ---
@@ -255,7 +262,7 @@
         '+', unusedBonus,
         bonusType === 'double'
           ? (quota + ' offs × ₹' + perDay + ' × ' + noLeaveMult)
-          : ((quota - totalOffs) + ' unused × ₹' + perDay + (unusedRate !== 1 ? ' × ' + unusedRate : ''))));
+          : (round2(quota - allOffs) + ' unused × ₹' + perDay + (unusedRate !== 1 ? ' × ' + unusedRate : ''))));
     }
     if (variablePayout > 0) {
       lineItems.push(item('Variable pay released', '+', variablePayout, input.variablePayoutDetail || 'Earned against monthly targets'));
@@ -271,6 +278,9 @@
       lineItems.push(item('Uninformed leave penalty', '-', uninformedPenalty,
         uninformed + ' day × ' + uninformedRate + ' × ₹' + perDay));
     }
+    if (awayCut > 0) {
+      lineItems.push(item('Leave while the owner was away', '-', awayCut, away + ' day × ' + awayRate + ' × ₹' + perDay));
+    }
     if (adjust > 0) {
       lineItems.push(item('Advance adjusted', '-', adjust, 'Deducted from this salary'));
     }
@@ -282,6 +292,7 @@
       offs: {
         informedDays: informed,
         uninformedDays: uninformed,
+        awayDays: away,
         totalOffs: totalOffs,
         freeOffsUsed: ob.paid,
         paidOffsAllowed: ob.allowance,
@@ -294,6 +305,7 @@
       variablePayout: variablePayout,
       informedExtraCut: informedExtraCut,
       uninformedPenalty: uninformedPenalty,
+      awayCut: awayCut,
       advance: {
         broughtForward: round2(bf),
         takenThisMonth: round2(taken),
