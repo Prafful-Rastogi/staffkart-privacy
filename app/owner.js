@@ -1494,6 +1494,8 @@ window.Owner = (function () {
     var app = $('#app'), biz = Biz.cache.biz || {}, plan = biz.plan || {}, sub = Biz.subscription(biz), tier = sub.tier, exp = sub.ends;
     var active = Store.listEmployees().filter(function (e) { return e.status !== 'exited'; }).length;
     var limit = Biz.staffLimit(), trial = sub.kind === 'trial', ended = sub.kind === 'ended', rzp = sub.kind === 'paid' && plan.source === 'razorpay';
+    // What Razorpay goes on charging for, also while a bigger plan given by the app team is on top of it: they must be able to cancel it
+    var sold = rzp ? plan : plan.under && plan.under.source === 'razorpay' ? plan.under : null, renews = !!sold && !!(sold.willRenew || (sold.failed && sold.failed !== 'over'));
     var now = { tier: tier, plan: plan, trial: trial, productId: rzp && !plan.failed && plan.productId, changes: trial || (sub.kind === 'paid' && !!exp) };
     app.innerHTML = U.appbar('Plans', { back: true }) + '<div class="screen">' +
       '<div class="card hero"><div class="small">Your plan</div><div class="plan-now">' + Biz.planText(biz) + '</div>' +
@@ -1504,7 +1506,7 @@ window.Owner = (function () {
         : '<progress value="' + active + '" max="' + limit + '" aria-label="Working staff"></progress><div class="small">' + active + ' of ' + limit + ' staff</div>') + '</div>' +
       (ended ? '<div class="card warn small">Your staff cannot mark attendance or apply for leave until you have a plan. Nothing is deleted.</div>'
         : active > limit ? '<div class="card warn small">' + (active - limit) + ' more staff cannot mark attendance or apply for leave until you upgrade.</div>' : '') +
-      (rzp && plan.failed ? '<div class="card warn small" id="plFailed">Your last payment did not go through. Razorpay tries again for up to 3 days. Check your UPI app or card, or choose your plan again below.</div>' : '') +
+      (rzp && plan.failed ? '<div class="card warn small" id="plFailed">' + (plan.failed === 'over' ? 'Your last payment did not go through. To keep your plan, choose it again below.' : 'Your last payment did not go through. Razorpay tries again for up to 3 days. Check your UPI app or card, or choose your plan again below.') + '</div>' : '') +
       '<div id="plOffers">' + U.skel() + '</div>' +
       '<h2 class="section">In every plan</h2><div class="card">' + ticks(FEATURES) + '</div>' +
       '<h2 class="section">Questions</h2><div class="card list">' + QUESTIONS.map(function (q) {
@@ -1516,7 +1518,7 @@ window.Owner = (function () {
     // Without the prices (no internet) the plans still show
     Promise.all([Biz.planPrices().catch(function () { return null; }), Billing.web()]).then(onRoute('plan', function (r) {
       var web = r[0] && r[1].on ? r[1] : null;
-      $('#plOffers').innerHTML = planPick() + extraCard(r[0]); wirePlans(now, r[0], web); wireExtra(); if (web) wireWeb(web, rzp && (plan.willRenew || plan.failed), exp);
+      $('#plOffers').innerHTML = planPick() + extraCard(r[0]); wirePlans(now, r[0], web); wireExtra(); if (web) wireWeb(web, renews, sold && Biz.ms(sold.expiresAt));
     }));
   }
   // The owner says how many staff they have and sees only the plans that cover them. prices = Biz.planPrices, or null; web = they
@@ -1572,7 +1574,7 @@ window.Owner = (function () {
     $('#plBuy').addEventListener('click', function () {
       var b = this; if (!chosen) return;
       $('#plErr').textContent = ''; b.disabled = true;
-      Billing.payWeb({ tier: chosen.tier, v: chosen.v, name: chosen.name, per: chosen.web }).catch(function (e) { return { ok: false, message: U.errText(e) }; }).then(function (res) {
+      Billing.payWeb({ tier: chosen.tier, v: chosen.v, name: chosen.name, per: chosen.web, total: chosen.total }).catch(function (e) { return { ok: false, message: U.errText(e) }; }).then(function (res) {
         b.disabled = false;
         if (res.ok) U.toast(res.message); else if (res.message && $('#plErr')) $('#plErr').textContent = res.message;
       });

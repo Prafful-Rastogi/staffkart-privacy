@@ -19,7 +19,7 @@ window.Admin = (function () {
   function own(text) { return '<span translate="no">' + esc(text) + '</span>'; } // what a business wrote: never translated
   function offered() { return Object.keys(Rules.PRICES).filter(function (t) { return Rules.PRICES[t].m; }); }
   function kindOf(b) { return Biz.subscription(b).kind; }
-  function sum(orders) { return orders.reduce(function (n, o) { return n + (o.status === 'paid' ? o.amount : 0); }, 0); }
+  function sum(orders) { return orders.reduce(function (n, o) { return n + (o.status === 'paid' ? o.amount - (o.refunded || 0) : 0); }, 0); }
   function rupees(n) { return U.money(Math.round(n)); }
 
   function open() { App.go('admin'); }
@@ -167,7 +167,7 @@ window.Admin = (function () {
       return '<div class="list-row" data-order="' + esc(o.id) + '"><span>' + (inShop ? '' : own(o.bizName) + '<br>') +
         '<span class="small muted"><span>' + Biz.planName(o.tier) + '</span>' + (o.vname ? ' ' + own(o.vname) : '') + ' · <span>' + (o.period === 'year' ? '1 year' : o.period === 'month' ? '1 month' : 'For life') + '</span> · <span>' + day(o.paidAt) + '</span><br><span>' +
         esc(o.method) + '</span>' + (o.ref ? ' · ' + own(o.ref) : '') + '</span></span>' +
-        '<span style="text-align:right"><strong>' + rupees(o.amount) + '</strong><br>' + (o.status === 'refunded' ? U.badge('Refunded', 'exited')
+        '<span style="text-align:right"><strong>' + rupees(o.amount) + '</strong><br>' + (o.refunded && o.status === 'paid' ? '<span class="small muted"><span>Refunded</span> ' + rupees(o.refunded) + '</span><br>' : '') + (o.status === 'refunded' ? U.badge('Refunded', 'exited')
           : inShop ? '<button class="btn ghost sm" data-refund="' + esc(o.id) + '">Mark refunded</button>' : U.badge('Paid', 'active')) + '</span></div>';
     }).join('') + '</div>' : '<div class="empty small">No payments yet.</div>';
   }
@@ -201,7 +201,7 @@ window.Admin = (function () {
   // What came in on the days chosen above it
   function money() {
     var r = Insights.chosen(), first = firstPaid(), isIn = function (v) { var t = Biz.ms(v), x = t && Rules.localDateOf(t, 330); return !!x && x >= r.from && x <= r.to; };
-    var all = data.orders.filter(function (o) { return isIn(o.paidAt); }), got = all.filter(function (o) { return o.status === 'paid'; }), back = all.filter(function (o) { return o.status === 'refunded'; });
+    var all = data.orders.filter(function (o) { return isIn(o.paidAt); }), got = all.filter(function (o) { return o.status === 'paid'; }), back = all.reduce(function (n, o) { return n + (o.status === 'refunded' ? o.amount : o.refunded || 0); }, 0);
     var fresh = got.filter(function (o) { return first[o.id]; }).length, per = function (p) { return sum(got.filter(function (o) { return o.period === p; })); };
     var row = function (k, v) { return '<div class="list-row"><span class="muted">' + k + '</span><strong>' + v + '</strong></div>'; };
     $('#adMoney').innerHTML = '<p class="small muted" style="margin:2px 0 10px">' + esc(U.fmtDate(r.from) + ' → ' + U.fmtDate(r.to)) + '</p>' +
@@ -209,7 +209,7 @@ window.Admin = (function () {
       '<div class="card list">' + U.kv('New employers', data.shops.filter(function (b) { return isIn(b.createdAt); }).length) + U.kv('Payments from earlier customers', got.length - fresh) +
       U.kv('From monthly plans', rupees(per('month'))) + U.kv('From yearly plans', rupees(per('year'))) +
       Object.keys(Rules.PLANS).map(function (t) { var l = got.filter(function (o) { return o.tier === t; }); return l.length ? row('<span>' + Biz.planName(t) + '</span> (' + l.length + ')', rupees(sum(l))) : ''; }).join('') +
-      (back.length ? U.kv('Refunded', rupees(back.reduce(function (n, o) { return n + o.amount; }, 0))) : '') + U.kv('Received in all, any date', rupees(sum(data.orders))) + '</div>';
+      (back ? U.kv('Refunded', rupees(back)) : '') + U.kv('Received in all, any date', rupees(sum(data.orders))) + '</div>';
   }
 
   // ---------- behind the bell: what happened, newest first, worked out from what the panel reads anyway ----------

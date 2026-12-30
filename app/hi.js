@@ -1382,6 +1382,8 @@ I18N.add({
   // plans with chosen features
   'Payslips as PDF, and shown in the staff app': 'PDF सैलरी पर्ची, और स्टाफ़ के ऐप में भी', 'Staff can download their payslips': 'स्टाफ़ अपनी सैलरी पर्ची डाउनलोड कर सकता है', 'Staff analytics for the whole team': 'पूरी टीम का विश्लेषण', 'Analytics for each employee, for any dates': 'हर कर्मचारी का विश्लेषण, किसी भी तारीख का',
   'Staff can download their payslips: not included': 'स्टाफ़ अपनी सैलरी पर्ची डाउनलोड कर सकता है: शामिल नहीं', 'Staff analytics for the whole team: not included': 'पूरी टीम का विश्लेषण: शामिल नहीं', 'Analytics for each employee, for any dates: not included': 'हर कर्मचारी का विश्लेषण: शामिल नहीं',
+  'The price of this plan has changed. Open Plans again to see it. Nothing was charged.': 'इस प्लान की कीमत बदल गई है। नई कीमत देखने के लिए “प्लान” फिर खोलें। कोई पैसा नहीं कटा।',
+  'Your last payment did not go through. To keep your plan, choose it again below.': 'आपका पिछला भुगतान नहीं हो पाया। प्लान जारी रखने के लिए नीचे उसे फिर से चुनें।',
   'This plan is no longer offered. Open Plans again to see what is.': 'यह प्लान अब नहीं मिलता। अभी के प्लान देखने के लिए “प्लान” फिर खोलें।',
   'Tick what each plan has. To sell the same size in another way, add a variation of it with its own name, price and features.': 'हर प्लान में क्या मिलेगा, उस पर टिक करें। उसी साइज़ को दूसरे तरीके से बेचने के लिए उसका अलग रूप जोड़ें, अपने नाम, कीमत और सुविधाओं के साथ।',
   'Variation': 'अलग रूप', 'Add a variation': 'अलग रूप जोड़ें', 'Remove this variation': 'यह रूप हटाएँ', 'Save plans': 'प्लान सेव करें', 'Plans saved': 'प्लान सेव हो गए', 'Give each variation a name of its own.': 'हर रूप को अपना अलग नाम दें।', 'e.g. With analytics': 'जैसे विश्लेषण के साथ',

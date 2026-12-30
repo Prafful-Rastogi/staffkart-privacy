@@ -428,7 +428,7 @@ window.Biz = (function () {
   // The plan that counts: a bought one, or when that is over the time given or paid for in cash under it (server/lib.js → nextPlan)
   function planOf(b) {
     var p = (b && b.plan) || {}, u = p.under;
-    return u && Rules.planTier(p.tier, runsUntil(p), now()) === 'free' && Rules.planTier(u.tier, ms(u.expiresAt), now()) !== 'free' ? u : p;
+    return u && Rules.planTier(p.tier, runsUntil(p), now()) === 'free' && Rules.planTier(u.tier, runsUntil(u), now()) !== 'free' ? u : p;
   }
   function planTier() {
     var p = planOf(cache.biz);

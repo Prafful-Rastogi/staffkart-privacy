@@ -32,6 +32,7 @@ window.Billing = (function () {
     if (r.why === 'wait') return { ok: false, message: 'A payment for your plan is still being confirmed. Nothing new was charged. Try again in an hour.' };
     if (r.status === 429) return { ok: false, message: 'Too many tries. Wait an hour and try again.' };
     if (r.status !== 200) return { ok: false, message: DOWN };
+    if (o.total && money(r.amount) !== o.total) return { ok: false, message: 'The price of this plan has changed. Open Plans again to see it. Nothing was charged.' };
     if (r.from) { // another plan while one is running
       var v = { a: money(r.now), b: money(r.amount), d: UI.fmtDate(Rules.localDateOf(r.from, Biz.tz())) }, y = o.per === 'year';
       var says = r.now ? (y ? 'You pay {a} now for the time until {d}. From then on it is {b} a year.' : 'You pay {a} now for the time until {d}. From then on it is {b} a month.')

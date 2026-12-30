@@ -492,6 +492,9 @@ window.Firebase = (function () {
     // Already saved by an earlier try: the rules refuse a second copy, and that is fine
     await F.setDoc(F.doc(db, 'deletedAccounts', me), registrationRecord(biz.exists() ? biz.data() : null)).catch(function () { /* kept already */ });
 
+    // A plan paid through Razorpay is not charged again. If the service cannot be reached now, it sees by itself that the business is gone
+    var bp = biz.exists() && biz.get('plan');
+    if (bp && [bp, bp.under].some(function (p) { return p && p.source === 'razorpay'; })) await Biz.service('/pay/cancel');
     if (biz.exists()) {
       var base = 'businesses/' + me + '/';
       var staff = await refsOf(F.collection(db, base + 'staff'));
