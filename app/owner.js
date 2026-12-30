@@ -1465,7 +1465,7 @@ window.Owner = (function () {
   var FEATURES = ['Check-in and check-out with a photo and location', 'Leave requests, with your own leave rules', 'Salary from attendance, leave and advances',
     'Payslips as PDF, and shown in the staff app', 'Final settlement when someone leaves', 'Your rule book, in Hindi and English', 'Backup of your salary book'];
   // What only some plans have (Rules.FEATURES; the admin ticks them for each plan)
-  var PLUS = { slips: 'Staff can download their payslips', team: 'Staff analytics for the whole team', person: 'Analytics for each employee, for any dates' };
+  var PLUS = { slips: 'Staff can download their payslips', team: 'Staff analytics for the whole team', person: 'Analytics for each employee, for any dates', bell: 'Check-in and check-out alarm for staff' };
   var QUESTIONS = [
     ['Can I change my plan later?', 'Yes. A bigger plan starts at once, and you pay only the difference. A smaller one starts when the plan you have now ends.'],
     ['What happens when my free trial or plan ends?', 'Your staff cannot mark attendance or apply for leave, and you cannot add staff or work out new salaries, until you choose a plan. Nothing is deleted: you can still see and download everything. Those days do not count as absences.'],

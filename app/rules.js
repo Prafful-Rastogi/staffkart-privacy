@@ -47,7 +47,7 @@
   var PRICES = { basic: { m: 149, y: 1490 }, plus: { m: 199, y: 1990 }, team: { m: 499, y: 4990 }, grow: { m: 999, y: 9990 },
     max: { m: 1999, y: 19990 }, extra: 20, gst: false };
   // What a plan can have on top of what every plan has; the admin ticks them for each plan (config/plans). Labels: Owner.PLUS
-  var FEATURES = ['slips', 'team', 'person'];
+  var FEATURES = ['slips', 'team', 'person', 'bell'];
   // Every plan on offer, from config/plans: each size as it always was (v ''), and the admin's variations of it, with their own
   // name, price and features. Nothing ticked yet = all of them. A plan keeps the features it had when it was bought or given
   function packages(prices) {

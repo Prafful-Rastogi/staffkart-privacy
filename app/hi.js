@@ -1370,6 +1370,10 @@ I18N.add({
   'Download payslip': 'सैलरी पर्ची डाउनलोड करें', 'Your employer’s plan does not include downloading payslips. Ask your employer about it.': 'आपके मालिक के प्लान में सैलरी पर्ची डाउनलोड करना शामिल नहीं है। अपने मालिक से पूछें।',
   'Downloading payslips is not turned on for your shop. Ask your employer about it.': 'आपकी दुकान के लिए सैलरी पर्ची डाउनलोड करना चालू नहीं है। अपने मालिक से पूछें।', 'Open the StaffKart app on your phone to see the full payslip.': 'पूरी सैलरी पर्ची देखने के लिए फ़ोन पर StaffKart ऐप खोलें।',
   'Salary paid: {x}': 'सैलरी मिली: {x}', 'Payslip ready: {x}': 'सैलरी पर्ची तैयार: {x}',
+  // the alarm, with the plans that have it
+  'Not turned on for your shop': 'आपकी दुकान के लिए चालू नहीं है', 'Your employer’s plan does not include the alarm. Ask your employer about it.': 'आपके मालिक के प्लान में अलार्म शामिल नहीं है। अपने मालिक से पूछें।',
+  'The alarm is not turned on for your shop. Ask your employer about it.': 'आपकी दुकान के लिए अलार्म चालू नहीं है। अपने मालिक से पूछें।',
+  'Check-in and check-out alarm for staff': 'स्टाफ़ के लिए चेक-इन और चेक-आउट का अलार्म', 'Check-in and check-out alarm for staff: not included': 'स्टाफ़ के लिए चेक-इन और चेक-आउट का अलार्म: शामिल नहीं',
   // plans with chosen features
   'Payslips as PDF, and shown in the staff app': 'PDF सैलरी पर्ची, और स्टाफ़ के ऐप में भी', 'Staff can download their payslips': 'स्टाफ़ अपनी सैलरी पर्ची डाउनलोड कर सकता है', 'Staff analytics for the whole team': 'पूरी टीम का विश्लेषण', 'Analytics for each employee, for any dates': 'हर कर्मचारी का विश्लेषण, किसी भी तारीख का',
   'Staff can download their payslips: not included': 'स्टाफ़ अपनी सैलरी पर्ची डाउनलोड कर सकता है: शामिल नहीं', 'Staff analytics for the whole team: not included': 'पूरी टीम का विश्लेषण: शामिल नहीं', 'Analytics for each employee, for any dates: not included': 'हर कर्मचारी का विश्लेषण: शामिल नहीं',

@@ -651,14 +651,14 @@ h2.sec .n { min-width: 28px; padding: 2px 8px; font: 600 14px/1.5 var(--body); t
 .fw em .ic { width: 14px; height: 14px; stroke-width: 2.8; }
 .fw.s-late em { color: var(--amber); } .fw.s-ask em, .fw.s-out em { color: var(--ink); }
 
-/* Requests: a pile of cards, the top one can be swiped */
+/* Requests: on Home (.deck) a pile of cards, the top one can be swiped; on Notifications one under the other */
 .deck { position: relative; isolation: isolate; margin-bottom: calc(12px + var(--n, 0) * 11px); }
-.req { position: absolute; inset: 0 0 auto; margin: 0; transform-origin: center bottom; transition: transform .3s var(--ease); touch-action: pan-y; }
-.req:first-child { position: relative; z-index: 3; }
-.req + .req { z-index: 2; height: 100%; overflow: hidden; transform: translateY(11px) scale(.955); background: #D3DEFB; }
-.req + .req > * { visibility: hidden; }
-.req + .req + .req { z-index: 1; transform: translateY(22px) scale(.91); background: #C0CEF6; }
-.req.dragging { transition: none; user-select: none; -webkit-user-select: none; }
+.deck .req { position: absolute; inset: 0 0 auto; margin: 0; transform-origin: center bottom; transition: transform .3s var(--ease); touch-action: pan-y; }
+.deck .req:first-child { position: relative; z-index: 3; }
+.deck .req + .req { z-index: 2; height: 100%; overflow: hidden; transform: translateY(11px) scale(.955); background: #D3DEFB; }
+.deck .req + .req > * { visibility: hidden; }
+.deck .req + .req + .req { z-index: 1; transform: translateY(22px) scale(.91); background: #C0CEF6; }
+.deck .req.dragging { transition: none; user-select: none; -webkit-user-select: none; }
 .req[data-go-way=yes] { border-color: var(--green); background: var(--green-t); }
 .req[data-go-way=no] { border-color: var(--red); background: var(--red-t); }
 .req [data-noout]:nth-last-child(n+3), .req [data-noout]:nth-last-child(n+3) ~ .btn { flex: 1 1 0; padding-left: 4px; padding-right: 4px; font-size: 15px; }

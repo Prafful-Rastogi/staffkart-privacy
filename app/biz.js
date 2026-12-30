@@ -464,9 +464,11 @@ window.Biz = (function () {
     b = b || cache.biz; var s = subscription(b || {});
     return !!b && (s.kind === 'paid' || s.kind === 'given') && Rules.planHas(planOf(b), f);
   }
-  // Until when staff may download their payslips (ms; 0 = no): in each staff record, so that it ends by itself with the plan
+  // Until when staff have a feature of the plan (ms; 0 = no): in each staff record (pdfUntil: downloading payslips, bellUntil:
+  // the alarm), since staff cannot read the plan, and so that it ends by itself with the plan
   var FAR = 4102444800000; // 2100: the plan has no end
-  function pdfUntil() { return can('slips') ? runsUntil(planOf(cache.biz)) || FAR : 0; }
+  function until(f) { return can(f) ? runsUntil(planOf(cache.biz)) || FAR : 0; }
+  function canBell() { return +(cache.myStaff || {}).bellUntil > now(); }
   function canDownload() { return ctx.role === 'owner' || +(cache.myStaff || {}).pdfUntil > now(); }
 
   // ---------- owner: business ----------
@@ -860,7 +862,9 @@ window.Biz = (function () {
     if (!me || !cache.biz || !cache.todayLoaded || !cache.myLeavesLoaded) return null;
     if (me.blocked) return [];
     if (cache.myToday) one[today()] = cache.myToday;
-    return Rules.reminders(dayCtx({}, me, one, cache.myLeaves || []), want, 14);
+    // The alarm rings only while the shop's plan has it; being told of a missed day is not part of it
+    if (!canBell()) want = Object.assign({}, want, { in: false, out: false });
+    return Rules.reminders(dayCtx({}, me, one, cache.myLeaves || []), want, 14).filter(function (r) { return r.what === 'absent' || r.at < +me.bellUntil; });
   }
   async function evaluate(emp, staffDoc, from, to, extra) {
     var empId = emp.id || ctx.empId;
@@ -1263,7 +1267,7 @@ window.Biz = (function () {
     photo: photo, face: face, loadFaces: loadFaces, prunePhotos: prunePhotos, evaluate: evaluate, evaluateWith: evaluateWith, myDay: myDay, dayToday: dayToday, monthRead: monthRead, myDays: myDays, policy: policy, myReminders: myReminders, retakePhoto: retakePhoto, periodData: periodData, staffCtx: staffCtx, hasAppData: hasAppData,
     visiblePending: visiblePending, visibleCancelled: visibleCancelled, visibleAsks: visibleAsks, loadNoOut: loadNoOut, visibleNoOut: visibleNoOut, answerAsks: answerAsks, askPunch: askPunch, askedAt: askedAt, settled: settled, toRulesAttendance: toRulesAttendance, toRulesLeaves: toRulesLeaves,
     fresh: fresh, saveRole: saveRole, savedRole: savedRole, useSavedRole: useSavedRole, savedBizName: savedBizName, forgetRole: forgetRole, clear: clear,
-    sinceFirst: sinceFirst, leaveAs: leaveAs, byRuleBook: byRuleBook, syncPayslips: syncPayslips, slipsForget: slipsForget, settledOf: settledOf, can: can, pdfUntil: pdfUntil, canDownload: canDownload, planText: planText, packName: packName, addOwnerAway: addOwnerAway, removeOwnerAway: removeOwnerAway, removePayslip: removePayslip, myPayslips: myPayslips, myJobs: myJobs,
+    sinceFirst: sinceFirst, leaveAs: leaveAs, byRuleBook: byRuleBook, syncPayslips: syncPayslips, slipsForget: slipsForget, settledOf: settledOf, can: can, until: until, canBell: canBell, canDownload: canDownload, planText: planText, packName: packName, addOwnerAway: addOwnerAway, removeOwnerAway: removeOwnerAway, removePayslip: removePayslip, myPayslips: myPayslips, myJobs: myJobs,
     askCorrection: askCorrection, withdrawCorrection: withdrawCorrection, answerCorrection: answerCorrection,
     advanceRoom: advanceRoom, askAdvance: askAdvance, advanceWait: advanceWait, resignDate: resignDate, resign: resign, withdrawRequest: withdrawRequest, answerRequest: answerRequest, clearResignation: clearResignation,
     applyLeave: applyLeave, cancelLeave: cancelLeave, leaveDaysFor: leaveDaysFor, watchLeaveDays: watchLeaveDays, punch: punch, myAttendance: myAttendance,
@@ -1303,7 +1307,7 @@ window.Directory = (function () {
       payableDay: emp.payableDay || 10,
       stints: (emp.stints || []).slice(-20).map(function (s) { return { joinedAt: s.joinedAt || null, endedAt: s.endedAt || null }; }),
       settled: Biz.settledOf(emp),
-      pdfUntil: Biz.pdfUntil(),
+      pdfUntil: Biz.until('slips'), bellUntil: Biz.until('bell'),
       // ended by the employer: the reason they gave, which the staff member sees
       exitReason: exited && emp.terminated ? String(emp.terminated.reason === 'Other' ? emp.terminated.note : emp.terminated.reason + (emp.terminated.note ? ': ' + emp.terminated.note : '')).slice(0, 300) : null
     };

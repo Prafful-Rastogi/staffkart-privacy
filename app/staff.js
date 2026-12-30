@@ -878,18 +878,22 @@ window.Staff = (function () {
   // On Home until they set it or say no
   function remindCard() {
     Device.reminderState().then(function (st) {
-      var box = $('#stRemind'); if (!box || !st.can || !canWork() || !remindWant().none) return;
+      var box = $('#stRemind'); if (!box || !st.can || !canWork() || !Biz.canBell() || !remindWant().none) return;
       box.innerHTML = '<div class="card small"><span class="card-title">' + U.icon('bell') + 'Never forget to check out</span><div class="muted" style="margin-top:4px">Your phone can ring when it is time to check in and check out.</div>' +
         '<div class="btn-row" style="margin-top:10px"><button class="btn ghost sm" id="rmNot">Not now</button><button class="btn sm" id="rmSet">Set a reminder</button></div></div>';
       $('#rmNot').addEventListener('click', function () { remindSave(Object.assign(remindWant(), { none: false })); box.innerHTML = ''; });
       $('#rmSet').addEventListener('click', remindModal);
     }).catch(function () { /* no card */ });
   }
+  // The alarm comes with some paid plans. The phone app says nothing about plans (Billing)
+  function noBell() { return Billing.shown() ? 'Your employer’s plan does not include the alarm. Ask your employer about it.' : 'The alarm is not turned on for your shop. Ask your employer about it.'; }
   function remindSummary() {
+    if (!Biz.canBell()) return 'Not turned on for your shop';
     var w = remindWant();
     return w.in && w.out ? 'For check-in and check-out' : w.in ? 'For check-in' : w.out ? 'For check-out' : 'Off';
   }
   function remindModal() {
+    if (!Biz.canBell()) return U.toast(noBell());
     var w = remindWant(), first = w.none, sh = shift();
     Device.reminderState().then(function (st) {
       if (!st.can) return U.toast('Reminders work in the StaffKart app on your phone.');
@@ -1687,7 +1691,7 @@ window.Staff = (function () {
         : canWork() ? U.listBtn('id="ssResign"', 'exit', 'Resign', 'A month’s notice: see your last working day straight away') : '') +
       '</div>' +
       '<h2 class="section">App</h2><div class="card list">' +
-      U.listBtn('id="ssRemind"', 'bell', 'Set a reminder to check in and check out', remindSummary()) +
+      U.listBtn('id="ssRemind"' + (Biz.canBell() ? '' : ' data-locked'), Biz.canBell() ? 'bell' : 'lock', 'Set a reminder to check in and check out', remindSummary()) +
       U.listBtn('id="ssLang"', 'note', 'Language', I18N.isHi() ? 'हिंदी' : 'English') +
       A().soundRow() +
       U.listBtn('id="ssRules"', 'book', 'Rule book', 'The rules of ' + esc(bizName()) + ' you accepted') +

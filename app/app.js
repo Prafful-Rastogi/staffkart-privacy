@@ -516,7 +516,7 @@
       : kind === 'seek' ? head(me, Firebase.email()) + Jobs.TABS.map(function (t) { return go1(t[0], t[1], t[3]); }).join('') +
         (role() === 'staff' ? go1('staffHome', 'clock', 'My work', 'Attendance, leave and pay') : go1(Biz.ctx().profile ? 'invites' : 'choose', 'store', 'Join or register a shop'))
       : kind === 'staff' ? head((Biz.cache.biz || {}).name || (Biz.cache.myStaff || {}).bizName || 'StaffKart', (Biz.cache.myStaff || {}).name || me) + tabs +
-        go1('staffSettings', 'user', 'Profile', 'Photo, resign, account and privacy') + go1('staffProfile', 'idCard', 'My details') + (Device.canPunch() ? row('id="drRemind"', 'bell', 'Set a reminder', 'To check in and check out') : '') + row('id="drRules"', 'book', 'Rule book') + '<div id="drJobs"></div>'
+        go1('staffSettings', 'user', 'Profile', 'Photo, resign, account and privacy') + go1('staffProfile', 'idCard', 'My details') + (Device.canPunch() ? row('id="drRemind"', Biz.canBell() ? 'bell' : 'lock', 'Set a reminder', Biz.canBell() ? 'To check in and check out' : 'Not turned on for your shop') : '') + row('id="drRules"', 'book', 'Rule book') + '<div id="drJobs"></div>'
       : kind === 'owner' ? ownerMenu(head, go1, tabs, row) : head(me, Firebase.email())) +
       row('id="drLang"', 'note', 'Language', I18N.isHi() ? 'हिंदी' : 'English') + row('id="drHelp"', 'help', 'Help') +
       '<div id="drAdmin"></div>' + (kind === 'admin' && !ADMIN_SITE ? row('id="drLeave"', 'exit', 'Leave the admin panel') : row('id="drOut"', 'logout', 'Sign out'));
